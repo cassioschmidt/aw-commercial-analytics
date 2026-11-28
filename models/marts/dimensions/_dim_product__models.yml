@@ -1,0 +1,112 @@
+version: 2
+
+models:
+  - name: dim_product
+    description: >
+      Product dimension with type 2 history on the standard cost. One row per
+      product and standard cost version. The sales facts pick the version whose
+      validity period contains the order date, so the margin of an old sale uses
+      the cost in force at that time. Descriptive attributes (name, category,
+      list price) are type 1 and always show the current value. The unknown and
+      not applicable members are included.
+    config:
+      meta:
+        owner: cassio.schmidt
+        domain: production
+        sensitivity: none
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - product_id
+              - valid_from
+            # Filter justification: the unknown and not applicable members have no
+            # natural key (product_id is null) and share the same valid_from, so they
+            # would always collide here. They are protected by the unique test on
+            # product_key.
+            config: 
+              where: "product_id is not null"
+    columns:
+      - name: product_key
+        description: >
+          Surrogate key (hash of product_id and valid_from). One per product
+          version.
+        data_tests:
+          - unique
+          - not_null
+      - name: product_id
+        description: >
+          Natural key of the product in the source. Null for the unknown and not
+          applicable members.
+      - name: product_number
+        description: Product number (SKU) from the source.
+      - name: product_name
+        description: Product name.
+      - name: product_category_name
+        description: Product category. Not applicable for products without subcategory.
+      - name: product_subcategory_name
+        description: Product subcategory. Not applicable for products without subcategory.
+      - name: product_line
+        description: >
+          Product line decoded from the source code (Road, Mountain, Touring,
+          Standard). Not applicable when the source has no code.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["Road", "Mountain", "Touring", "Standard", "Not applicable", "Unknown"]
+      - name: product_class
+        description: >
+          Product class decoded from the source code (High, Medium, Low). Not
+          applicable when the source has no code.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["High", "Medium", "Low", "Not applicable", "Unknown"]
+      - name: product_style
+        description: >
+          Product style decoded from the source code (Womens, Mens, Universal).
+          Not applicable when the source has no code.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["Womens", "Mens", "Universal", "Not applicable", "Unknown"]
+      - name: color
+        description: Product color. Not applicable when the product has no color.
+      - name: size
+        description: Product size. Not applicable when the product has no size.
+      - name: weight
+        description: Product weight, in the unit of the source. Null when not recorded.
+      - name: is_made_in_house
+        description: True when the product is manufactured in house, false when purchased.
+      - name: is_finished_good
+        description: True when the product is a finished good that can be sold.
+      - name: safety_stock_level
+        description: Minimum inventory quantity.
+      - name: reorder_point
+        description: Inventory level that triggers a purchase or work order.
+      - name: days_to_manufacture
+        description: Number of days required to manufacture the product.
+      - name: list_price
+        description: >
+          Current selling price in USD (type 1). Not the price charged on an
+          order line.
+        data_tests:
+          - non_negative
+      - name: sell_start_date
+        description: Date the product became available for sale.
+      - name: sell_end_date
+        description: Date the product stopped being sold. Null when still sold.
+      - name: standard_cost
+        description: Standard cost of one unit in USD for this version (type 2).
+        data_tests:
+          - non_negative
+      - name: valid_from
+        description: First day on which this standard cost applies.
+      - name: valid_to
+        description: Last day on which this cost applies. 9999-12-31 for the latest version.
+      - name: source_end_date
+        description: >
+          End date recorded in the source for this version. For the latest
+          version it marks the day after which orders use the last known cost.
+      - name: is_latest_version
+        description: True for the most recent cost version of each product.
