@@ -29,3 +29,24 @@ macros:
       - name: compare_column
         type: string
         description: Date column of the same row used as the lower limit. Set in the test call under arguments.
+
+  - name: test_scd2_integrity
+    description: >
+      Checks the history of a type 2 dimension. For every natural key, each
+      version must start the day after the previous one ends (no overlap and no
+      gap), and exactly one version must be open (valid_to = 9999-12-31). Rows
+      with a null natural key, such as the unknown and not applicable members,
+      are ignored. The test returns the offending keys with an issue label.
+    arguments:
+      - name: model
+        type: string
+        description: Dimension being tested. Filled in by dbt.
+      - name: column_name
+        type: string
+        description: Natural key that identifies the entity across versions. Filled in by dbt.
+      - name: valid_from
+        type: string
+        description: Column with the first day of each version. Set in the test call under arguments.
+      - name: valid_to
+        type: string
+        description: Column with the last day of each version. Set in the test call under arguments.

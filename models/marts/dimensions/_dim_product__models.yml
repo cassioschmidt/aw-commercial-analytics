@@ -38,6 +38,11 @@ models:
         description: >
           Natural key of the product in the source. Null for the unknown and not
           applicable members.
+        data_tests:
+          - scd2_integrity:
+              arguments:
+                valid_from: valid_from
+                valid_to: valid_to
       - name: product_number
         description: Product number (SKU) from the source.
       - name: product_name
