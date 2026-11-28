@@ -11,8 +11,8 @@ with
             cast(start_date as date) as valid_from,
             cast(end_date as date) as source_end_date,
             standard_cost,
-            row_number() over (partition by product_id order by start_date desc) = 1
-            as is_latest_version
+            row_number() over (partition by product_id order by start_date desc)
+            = 1 as is_latest_version
         from cost_history
     ),
 
