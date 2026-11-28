@@ -11,8 +11,8 @@
 {% macro fiscal_quarter(date_column) %}
     {%- set start_month = var("fiscal_year_start_month", 7) -%}
     cast(
-        floor(mod(month({{ date_column }}) - {{ start_month }} + 12, 12) / 3) + 1
-        as integer
+        floor(mod(month({{ date_column }}) - {{ start_month }} + 12, 12) / 3)
+        + 1 as integer
     )
 {% endmacro %}
 
