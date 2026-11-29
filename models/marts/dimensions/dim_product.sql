@@ -27,38 +27,11 @@ with
             coalesce(
                 subcategories.product_subcategory_name, 'Not applicable'
             ) as product_subcategory_name,
-            case
-                upper(trim(products.product_line))
-                when 'R'
-                then 'Road'
-                when 'M'
-                then 'Mountain'
-                when 'T'
-                then 'Touring'
-                when 'S'
-                then 'Standard'
-                else 'Not applicable'
-            end as product_line,
-            case
-                upper(trim(products.class))
-                when 'H'
-                then 'High'
-                when 'M'
-                then 'Medium'
-                when 'L'
-                then 'Low'
-                else 'Not applicable'
-            end as product_class,
-            case
-                upper(trim(products.style))
-                when 'W'
-                then 'Womens'
-                when 'M'
-                then 'Mens'
-                when 'U'
-                then 'Universal'
-                else 'Not applicable'
-            end as product_style,
+            coalesce(
+                upper(trim(products.product_line)), 'Not applicable'
+            ) as product_line,
+            coalesce(upper(trim(products.class)), 'Not applicable') as product_class,
+            coalesce(upper(trim(products.style)), 'Not applicable') as product_style,
             coalesce(products.color, 'Not applicable') as color,
             coalesce(products.size, 'Not applicable') as size,
             products.weight,
