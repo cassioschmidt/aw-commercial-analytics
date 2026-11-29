@@ -26,7 +26,6 @@
         Rows with a null natural key (unknown and not applicable members) are
         ignored on purpose, because they are not real products.
     #}
-    
     with
         versions as (
             select
