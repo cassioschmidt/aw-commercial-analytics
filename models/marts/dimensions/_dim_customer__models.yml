@@ -33,9 +33,9 @@ models:
       - name: customer_type
         description: >
           Store when the customer has a store_id, Individual otherwise. Unknown
-          and Not applicable for the special members. It matches the order
-          channel in all 31,465 orders: Individual customers order online and
-          Store customers order through resellers.
+          and Not applicable for the special members. Individual customers are
+          expected to order online and Store customers through resellers, which
+          is checked in the data-quality log.
         data_tests:
           - not_null
           - accepted_values:
