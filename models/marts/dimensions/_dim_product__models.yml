@@ -53,28 +53,28 @@ models:
         description: Product subcategory. Not applicable for products without subcategory.
       - name: product_line
         description: >
-          Product line decoded from the source code (Road, Mountain, Touring,
-          Standard). Not applicable when the source has no code.
-        data_tests:
-          - accepted_values:
-              arguments:
-                values: ["Road", "Mountain", "Touring", "Standard", "Not applicable", "Unknown"]
-      - name: product_class
-        description: >
-          Product class decoded from the source code (High, Medium, Low). Not
-          applicable when the source has no code.
-        data_tests:
-          - accepted_values:
-              arguments:
-                values: ["High", "Medium", "Low", "Not applicable", "Unknown"]
-      - name: product_style
-        description: >
-          Product style decoded from the source code (Womens, Mens, Universal).
+          Product line code as in the source (R, M, T, S). No decode was provided.
           Not applicable when the source has no code.
         data_tests:
           - accepted_values:
               arguments:
-                values: ["Womens", "Mens", "Universal", "Not applicable", "Unknown"]
+                values: ["R", "M", "T", "S", "Not applicable", "Unknown"]
+      - name: product_class
+        description: >
+          Product class code as in the source (H, M, L). No decode was provided.
+          Not applicable when the source has no code.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["H", "M", "L", "Not applicable", "Unknown"]
+      - name: product_style
+        description: >
+          Product style code as in the source (W, M, U). No decode was provided.
+          Not applicable when the source has no code.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["W", "M", "U", "Not applicable", "Unknown"]
       - name: color
         description: Product color. Not applicable when the product has no color.
       - name: size

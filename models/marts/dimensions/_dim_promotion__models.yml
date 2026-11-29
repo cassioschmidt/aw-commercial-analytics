@@ -1,0 +1,81 @@
+version: 2
+
+models:
+  - name: dim_promotion
+    description: >
+      One row per special offer registered in the source, plus the unknown
+      and not applicable members. No Discount is a normal row, not a special
+      member, because "order line without promotion" is business information.
+      The discount percent is only descriptive: the discount that enters
+      revenue always comes from the order line, never from the offer.
+    config:
+      meta:
+        owner: cassio.schmidt
+        domain: commercial
+        sensitivity: none
+    columns:
+      - name: promotion_key
+        description: Surrogate key (hash of special_offer_id). Joined by the sales facts.
+        data_tests:
+          - unique
+          - not_null
+      - name: special_offer_id
+        description: >
+          Natural key of the special offer in the source. Null for the unknown and
+          not applicable members.
+        data_tests:
+          - unique
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__sales_specialoffer')
+                field: special_offer_id
+      - name: special_offer_description
+        description: Description of the offer, such as Volume Discount 11 to 14.
+        data_tests:
+          - not_null
+      - name: special_offer_type
+        description: >
+          Type of the offer. No Discount for lines sold without promotion. Unknown
+          and Not applicable for the special members.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  [
+                    "No Discount",
+                    "Volume Discount",
+                    "Discontinued Product",
+                    "Seasonal Discount",
+                    "Excess Inventory",
+                    "New Product",
+                    "Unknown",
+                    "Not applicable",
+                  ]
+      - name: special_offer_category
+        description: Category of the offer (reseller, customer or no discount).
+        data_tests:
+          - not_null
+      - name: discount_percent
+        description: >
+          Discount percent of the offer, from 0 to 1. Descriptive only. Null for
+          the special members. Revenue uses the discount of the order line.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+      - name: minimum_quantity
+        description: Minimum quantity of units for the offer to apply.
+      - name: maximum_quantity
+        description: >
+          Maximum quantity of units for the offer to apply. Null means no upper
+          limit (12 of the 16 offers), not a missing value.
+      - name: start_date
+        description: First day the offer is valid.
+      - name: end_date
+        description: Last day the offer is valid.
+        data_tests:
+          - date_not_before:
+              arguments:
+                compare_column: start_date

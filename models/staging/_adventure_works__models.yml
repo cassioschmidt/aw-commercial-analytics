@@ -45,6 +45,14 @@ models:
               arguments:
                 to: ref('stg_adventure_works__person_address')
                 field: address_id
+      - name: ship_method_id
+        description: Shipping method of the order.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__purchasing_shipmethod')
+                field: ship_method_id
 
   - name: stg_adventure_works__sales_salesorderdetail
     description: Sales order lines, one row per product in each order.
@@ -461,3 +469,12 @@ models:
               arguments:
                 to: ref('stg_adventure_works__production_productcategory')
                 field: product_category_id
+
+  - name: stg_adventure_works__purchasing_shipmethod
+    description: Shipping methods used to deliver orders.
+    columns:
+      - name: ship_method_id
+        description: Primary key of the shipping method.
+        data_tests:
+          - unique
+          - not_null

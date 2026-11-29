@@ -1,0 +1,69 @@
+version: 2
+
+models:
+  - name: dim_order_profile
+    description: >
+      Junk dimension with one row per combination of sales channel, order status
+      code and card type that exists in the orders, plus the unknown and not
+      applicable members. It keeps the sales facts from carrying three small keys.
+      The order status stays as the code of the source, because no decode was
+      provided. The channel label comes from the online order flag and from the
+      online and reseller vocabulary of the assessment. Orders without a credit
+      card get the card type Unknown, because a card was expected and is missing.
+      The card number is payment data and is not carried here, only the card type.
+    config:
+      meta:
+        owner: cassio.schmidt
+        domain: commercial
+        sensitivity: none
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - sales_channel
+              - order_status_code
+              - card_type
+    columns:
+      - name: order_profile_key
+        description: >
+          Surrogate key, a hash of the online order flag, the order status code
+          and the card type. Joined by the sales order facts.
+        data_tests:
+          - unique
+          - not_null
+      - name: sales_channel
+        description: >
+          Online when the order was placed online, Reseller otherwise. Unknown
+          and Not applicable for the special members.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Online", "Reseller", "Unknown", "Not applicable"]
+      - name: order_status_code
+        description: >
+          Status code of the order, as in the source (no decode was provided).
+          Null for the special members.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6]
+                quote: false
+      - name: card_type
+        description: >
+          Type of credit card used. Unknown when the order has no card.
+          Not applicable for the not applicable member. The card number is not
+          carried.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  [
+                    "Vista",
+                    "SuperiorCard",
+                    "Distinguish",
+                    "ColonialVoice",
+                    "Unknown",
+                    "Not applicable",
+                  ]
