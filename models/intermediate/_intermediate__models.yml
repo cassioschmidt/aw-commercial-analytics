@@ -114,3 +114,102 @@ models:
         description: True for the most recent version of each salesperson.
         data_tests:
           - not_null
+
+  - name: int_sales_order_lines
+    description: >
+      One row per sales order line. It holds the amounts of the line and the tax
+      and freight of the order header spread across its lines. Gross sales is
+      quantity times unit price. The discount is the gross sales times the
+      discount percent of the line, and net sales is gross sales minus the
+      discount. Tax and freight exist only on the order header, so each line
+      receives a share by its part of the order net sales, rounded to 4 decimals,
+      and the rounding rest goes to the first line of the order. This way the
+      allocated amounts of an order add up exactly to the header.
+    config:
+      meta:
+        owner: cassio.schmidt
+        domain: commercial
+        sensitivity: none
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - sales_order_id
+              - sales_order_detail_id
+    columns:
+      - name: sales_order_id
+        description: Order the line belongs to.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__sales_salesorderheader')
+                field: sales_order_id
+      - name: sales_order_detail_id
+        description: Identifier of the line in the source.
+        data_tests:
+          - not_null
+      - name: product_id
+        description: Product sold in the line.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__production_product')
+                field: product_id
+      - name: special_offer_id
+        description: Special offer applied to the line. No Discount is an offer too.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__sales_specialoffer')
+                field: special_offer_id
+      - name: order_quantity
+        description: Units sold in the line.
+        data_tests:
+          - not_null
+          - non_negative
+      - name: unit_price
+        description: Price of one unit before discount, in USD.
+        data_tests:
+          - not_null
+          - non_negative
+      - name: unit_price_discount
+        description: Discount of the line as a fraction of the unit price.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+      - name: gross_sales_amount
+        description: Quantity times unit price, before discount, in USD.
+        data_tests:
+          - not_null
+          - non_negative
+      - name: discount_amount
+        description: Gross sales times the discount percent of the line, in USD.
+        data_tests:
+          - not_null
+          - non_negative
+      - name: net_sales_amount
+        description: >
+          Gross sales minus the discount, in USD, without tax and freight.
+        data_tests:
+          - not_null
+          - non_negative
+      - name: allocated_tax_amount
+        description: >
+          Share of the order tax given to this line by its part of the order net
+          sales, in USD. The lines of an order add up to the header tax.
+        data_tests:
+          - not_null
+          - non_negative
+      - name: allocated_freight_amount
+        description: >
+          Share of the order freight given to this line by its part of the order
+          net sales, in USD. The lines of an order add up to the header freight.
+        data_tests:
+          - not_null
+          - non_negative
