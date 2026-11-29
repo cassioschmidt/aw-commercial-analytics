@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: dim_sales_reason
+    description: >
+      One row per reason why a customer bought, plus the unknown and not applicable
+      members. An order can have up to three reasons, so the sales facts reach this
+      dimension through a bridge with weights. Names are cleaned of repeated spaces 
+      (Ex: source has "Television  Advertisement" with two spaces).
+    config:
+      meta:
+        owner: cassio.schmidt
+        domain: commercial
+        sensitivity: none
+    columns:
+      - name: sales_reason_key
+        description: Surrogate key (hash of sales_reason_id). Joined by the bridge.
+        data_tests:
+          - unique
+          - not_null
+      - name: sales_reason_id
+        description: >
+          Natural key of the reason in the source. Null for the unknown and not
+          applicable members.
+        data_tests:
+          - unique
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__sales_salesreason')
+                field: sales_reason_id
+      - name: sales_reason_name
+        description: >
+          Name of the reason, such as On Promotion or Price. Repeated spaces are
+          removed.
+        data_tests:
+          - not_null
+          - unique
+      - name: sales_reason_type
+        description: >
+          Group of the reason: Marketing, Promotion or Other. Unknown and Not
+          applicable for the special members.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Marketing", "Promotion", "Other", "Unknown", "Not applicable"]
