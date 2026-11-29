@@ -1,0 +1,65 @@
+version: 2
+
+models:
+  - name: dim_geography
+    description: >
+      One row per location, defined by state or province, city and postal code, 
+      plus the unknown and not applicable members. Sales facts join it by the ship-to 
+      address of the order, using the same hash of state, city and postal code.
+    config:
+      meta:
+        owner: cassio.schmidt
+        domain: commercial
+        sensitivity: none
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - state_province_id
+              - city
+              - postal_code
+          config:
+            # The unknown and not applicable members have no state_province_id
+            # and carry the texts Unknown and Not applicable, so they are left
+            # out of the grain check. Their uniqueness is protected by the
+            # unique test on geography_key.
+            where: "state_province_id is not null"
+    columns:
+      - name: geography_key
+        description: >
+          Surrogate key, a hash of state_province_id, city and postal_code.
+          Joined by the sales facts.
+        data_tests:
+          - unique
+          - not_null
+      - name: state_province_id
+        description: >
+          Natural key of the state or province in the source. Null for the
+          unknown and not applicable members.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__person_stateprovince')
+                field: state_province_id
+      - name: country_region_code
+        description: Country code of the location. Unknown when the source has none.
+        data_tests:
+          - not_null
+      - name: country_region_name
+        description: Country name of the location. Unknown when the source has none.
+        data_tests:
+          - not_null
+      - name: state_province_code
+        description: State or province code. Unknown when the source has none.
+      - name: state_province_name
+        description: State or province name. Unknown when the source has none.
+        data_tests:
+          - not_null
+      - name: city
+        description: City of the location.
+        data_tests:
+          - not_null
+      - name: postal_code
+        description: Postal code of the location.
+        data_tests:
+          - not_null

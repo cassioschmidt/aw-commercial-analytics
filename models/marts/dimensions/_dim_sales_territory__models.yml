@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: dim_sales_territory
+    description: >
+      One row per sales territory, plus the unknown and not applicable members. 
+      Sales facts join it by the territory recorded on the order.
+      It is not the same as dim_geography: geography says where an order was
+      delivered, territory says which commercial area it belongs to (the United
+      States has five territories). The year-to-date and last-year sales and cost
+      columns of the source are left out on purpose, because they do not match
+      the order lines in any period and every value in the project comes from the
+      facts.
+    config:
+      meta:
+        owner: cassio.schmidt
+        domain: commercial
+        sensitivity: none
+    columns:
+      - name: territory_key
+        description: Surrogate key (hash of territory_id). Joined by the sales facts.
+        data_tests:
+          - unique
+          - not_null
+      - name: territory_id
+        description: >
+          Natural key of the territory in the source. Null for the unknown and not
+          applicable members.
+        data_tests:
+          - unique
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__sales_salesterritory')
+                field: territory_id
+      - name: territory_name
+        description: Name of the territory, such as Northwest, Canada or France.
+        data_tests:
+          - not_null
+      - name: country_region_code
+        description: Country code of the territory. Unknown when the source has none.
+        data_tests:
+          - not_null
+      - name: country_region_name
+        description: Country name of the territory. Unknown when the source has none.
+        data_tests:
+          - not_null
+      - name: territory_group
+        description: >
+          Region the territory belongs to: North America, Europe or Pacific. It is
+          the attribute for regional reports and the base for region security.
+          Unknown and Not applicable for the special members.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  ["North America", "Europe", "Pacific", "Unknown", "Not applicable"]
