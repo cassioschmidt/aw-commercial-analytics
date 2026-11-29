@@ -1,0 +1,42 @@
+version: 2
+
+seeds:
+  - name: country_currency
+    description: >
+      Local reporting currency of each country with sales. One row per country.
+      It tells which currency the sales of a country are restated into for the
+      local currency view. The currency of each order itself is kept separately
+      in the sales facts, as recorded by the order.
+    config:
+      column_types:
+        country_region_code: varchar(3)
+        currency_code: varchar(3)
+      meta:
+        owner: cassio.schmidt
+        domain: commercial
+        sensitivity: none
+    columns:
+      - name: country_region_code
+        description: Country or region code, as in the person country region table.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__person_countryregion')
+                field: country_region_code
+      - name: currency_code
+        description: >
+          Currency code of the country for the local currency view. For Germany
+          and France it is EUR, the only currency of the two with exchange rates
+          for the whole period of the orders.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__sales_currency')
+                field: currency_code
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__sales_currencyrate')
+                field: to_currency_code
