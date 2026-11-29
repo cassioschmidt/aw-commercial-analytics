@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: int_product_versions
+    description: >
+      One row per product and standard cost version. Business logic behind the
+      type 2 history of dim_product. The latest version of each product is kept
+      open (valid_to = 9999-12-31) so that orders placed after the end of the
+      source cost history use the last known cost. Products without any cost
+      history get a single version starting on 1900-01-01 with the cost recorded
+      on the product table.
+    config:
+      meta:
+        owner: cassio.schmidt
+        domain: production
+        sensitivity: none
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - product_id
+              - valid_from
+    columns:
+      - name: product_id
+        description: Natural key of the product in the source system.
+        data_tests:
+          - not_null
+      - name: valid_from
+        description: First day on which this standard cost applies.
+        data_tests:
+          - not_null
+      - name: source_end_date
+        description: >
+          Last day of the version as recorded in the source. Null when the source
+          has no end date or when the product has no cost history.
+      - name: valid_to
+        description: >
+          Last day on which this cost applies in the model. 9999-12-31 for the
+          latest version of each product.
+      - name: standard_cost
+        description: Standard cost of one unit in USD for this version.
+        data_tests:
+          - non_negative
+      - name: is_latest_version
+        description: True for the most recent cost version of each product.
