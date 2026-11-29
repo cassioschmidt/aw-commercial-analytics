@@ -478,3 +478,15 @@ sources:
           freshness:
             warn_after: {count: 380, period: day}
             error_after: {count: 400, period: day}
+
+      - name: purchasing_shipmethod
+        description: 'Shipping methods used to deliver orders. Expected arrival: yearly (reference data that rarely changes).'
+        columns:
+          - name: shipmethodid
+            data_tests:
+              - unique
+              - not_null
+        config:
+          freshness:
+            warn_after: {count: 380, period: day}
+            error_after: {count: 400, period: day}
