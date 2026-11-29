@@ -23,10 +23,18 @@ with
                 )
             }} as geography_key,
             locations.state_province_id,
-            coalesce(countries.country_region_code, 'Unknown') as country_region_code,
-            coalesce(countries.country_region_name, 'Unknown') as country_region_name,
-            coalesce(state_provinces.state_province_code, 'Unknown') as state_province_code,
-            coalesce(state_provinces.state_province_name, 'Unknown') as state_province_name,
+            coalesce(
+                countries.country_region_code, 'Unknown'
+                ) as country_region_code,
+            coalesce(
+                countries.country_region_name, 'Unknown'
+                ) as country_region_name,
+            coalesce(
+                state_provinces.state_province_code, 'Unknown'
+                ) as state_province_code,
+            coalesce(
+                state_provinces.state_province_name, 'Unknown'
+                ) as state_province_name,
             locations.city,
             locations.postal_code
         from locations
