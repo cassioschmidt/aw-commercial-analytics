@@ -1,0 +1,73 @@
+version: 2
+
+models:
+  - name: dim_customer
+    description: >
+      One row per customer, plus the unknown and not applicable members.
+      A customer is a Store when store_id is filled in and an Individual otherwise.
+      Person names exist only for Individual customers and are personal data.
+      The contact person of a store is left out on purpose:
+      a store can have several contacts, which would break the one row per customer grain.
+      If a question needs them, they belong in a separate dim_contact.
+    config:
+      meta:
+        owner: cassio.schmidt
+        domain: commercial
+        sensitivity: pii
+    columns:
+      - name: customer_key
+        description: Surrogate key (hash of customer_id). Joined by the sales facts.
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_id
+        description: >
+          Natural key of the customer in the source. Null for the unknown and not
+          applicable members.
+        data_tests:
+          - unique
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__sales_customer')
+                field: customer_id
+      - name: customer_type
+        description: >
+          Store when the customer has a store_id, Individual otherwise. Unknown
+          and Not applicable for the special members. It matches the order
+          channel in all 31,465 orders: Individual customers order online and
+          Store customers order through resellers.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Individual", "Store", "Unknown", "Not applicable"]
+      - name: store_id
+        description: Natural key of the store. Null for Individual customers.
+      - name: person_id
+        description: >
+          Natural key of the person. Filled in only for Individual customers.
+          The contact of a store is not carried.
+      - name: store_name
+        description: >
+          Name of the store for Store customers. Not applicable for Individual
+          customers.
+        data_tests:
+          - not_null
+      - name: first_name
+        description: >
+          First name of the person, for Individual customers only. Not
+          applicable for Store customers. Personal data, to be masked.
+        config:
+          meta:
+            sensitivity: pii
+        data_tests:
+          - not_null
+      - name: last_name
+        description: >
+          Last name of the person, for Individual customers only. Not
+          applicable for Store customers. Personal data, to be masked.
+        config:
+          meta:
+            sensitivity: pii
+        data_tests:
+          - not_null
