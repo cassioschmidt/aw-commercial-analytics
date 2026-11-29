@@ -1,0 +1,44 @@
+version: 2
+
+models:
+  - name: dim_ship_method
+    description: >
+      One row per shipping method registered in the source plus the unknown
+      and not applicable members.
+    config:
+      meta:
+        owner: cassio.schmidt
+        domain: commercial
+        sensitivity: none
+    columns:
+      - name: ship_method_key
+        description: Surrogate key (hash of ship_method_id). Joined by the sales facts.
+        data_tests:
+          - unique
+          - not_null
+      - name: ship_method_id
+        description: >
+          Natural key of the shipping method in the source. Null for the unknown
+          and not applicable members.
+        data_tests:
+          - unique
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__purchasing_shipmethod')
+                field: ship_method_id
+      - name: ship_method_name
+        description: Name of the shipping method, as registered in the source.
+        data_tests:
+          - not_null
+          - unique
+      - name: ship_base_amount
+        description: >
+          Fixed shipping charge of the method, in USD. Null for the special
+          members.
+        data_tests:
+          - non_negative
+      - name: ship_rate_amount
+        description: >
+          Shipping charge by weight unit, in USD. Null for the special members.
+        data_tests:
+          - non_negative
