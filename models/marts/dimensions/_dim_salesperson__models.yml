@@ -1,0 +1,138 @@
+version: 2
+
+models:
+  - name: dim_salesperson
+    description: >
+      One row per salesperson and territory version, plus the unknown and not
+      applicable members. Type 2 history on the territory covered: a new row
+      starts the day after the previous one ends, and the latest version is open
+      (valid_to = 9999-12-31). A sales fact joins the version whose period holds
+      the order date. Where the source has no territory for a salesperson on a
+      date, the version exists with the status Not recorded and an Unknown
+      territory, so the sales stay attached to the salesperson. Names are
+      personal data and bonus and commission are compensation data, both
+      classified in meta. Not applicable is used by orders without a
+      salesperson, such as online orders.
+    config:
+      meta:
+        owner: cassio.schmidt
+        domain: commercial
+        sensitivity: pii
+    data_tests:
+      # The filter leaves out the two special members, which have no natural key
+      # and share the same valid_from. Their uniqueness is proven by the test on
+      # salesperson_key.
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - sales_person_id
+              - valid_from
+          config:
+            where: "sales_person_id is not null"
+    columns:
+      - name: salesperson_key
+        description: >
+          Surrogate key (hash of sales_person_id and valid_from). Joined by the
+          sales facts.
+        data_tests:
+          - unique
+          - not_null
+      - name: sales_person_id
+        description: >
+          Natural key of the salesperson in the source. Repeated across the
+          versions of the same salesperson. Null for the unknown and not
+          applicable members.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__sales_salesperson')
+                field: sales_person_id
+          - scd2_integrity:
+              arguments:
+                valid_from: valid_from
+                valid_to: valid_to
+      - name: first_name
+        description: >
+          First name of the salesperson, current value (type 1). Personal data,
+          to be masked.
+        config:
+          meta:
+            sensitivity: pii
+        data_tests:
+          - not_null
+      - name: last_name
+        description: >
+          Last name of the salesperson, current value (type 1). Personal data,
+          to be masked.
+        config:
+          meta:
+            sensitivity: pii
+        data_tests:
+          - not_null
+      - name: covered_territory_key
+        description: >
+          Key of the territory covered by the salesperson in this version, as in
+          dim_sales_territory. The Unknown territory when the territory is not
+          recorded.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sales_territory')
+                field: territory_key
+      - name: territory_name
+        description: Name of the territory covered in this version.
+        data_tests:
+          - not_null
+      - name: territory_group
+        description: Group (region) of the territory covered in this version.
+        data_tests:
+          - not_null
+      - name: territory_status
+        description: >
+          Recorded when the territory comes from the source history, Not recorded
+          when the source has no territory for those days. Unknown and Not
+          applicable for the special members.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Recorded", "Not recorded", "Unknown", "Not applicable"]
+      - name: bonus_amount
+        description: >
+          Bonus of the salesperson. It is the current value in the source, not a
+          history, and is repeated on every version. Do not use it to value past
+          orders. Compensation data, hidden from users outside HR.
+        config:
+          meta:
+            sensitivity: compensation
+        data_tests:
+          - non_negative
+      - name: commission_percent
+        description: >
+          Commission percent of the salesperson. It is the current value in the
+          source, not a history, and is repeated on every version. Do not use it
+          to value past orders. Compensation data, hidden from users outside HR.
+        config:
+          meta:
+            sensitivity: compensation
+        data_tests:
+          - non_negative
+      - name: valid_from
+        description: First day of the version.
+        data_tests:
+          - not_null
+      - name: valid_to
+        description: >
+          Last day of the version. 9999-12-31 for the latest version of each
+          salesperson.
+        data_tests:
+          - not_null
+      - name: source_end_date
+        description: >
+          Last day of the version as recorded in the source. Null when the source
+          has no end date or when the version was created by the model.
+      - name: is_latest_version
+        description: True for the most recent version of each salesperson.
+        data_tests:
+          - not_null
