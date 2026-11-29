@@ -1,14 +1,11 @@
 {{ config(materialized="table") }}
 
 with
-    reasons as (
-        select * from {{ ref("stg_adventure_works__sales_salesreason"
-    ) }}),
+    reasons as (select * from {{ ref("stg_adventure_works__sales_salesreason") }}),
     sales_reason as (
         select
-            {{
-                dbt_utils.generate_surrogate_key(["sales_reason_id"])
-            }} as sales_reason_key,
+            {{ dbt_utils.generate_surrogate_key(["sales_reason_id"]) }}
+            as sales_reason_key,
             sales_reason_id,
             regexp_replace(trim(sales_reason_name), ' +', ' ') as sales_reason_name,
             reason_type as sales_reason_type

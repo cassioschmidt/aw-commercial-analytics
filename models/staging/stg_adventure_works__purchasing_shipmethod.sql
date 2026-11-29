@@ -1,7 +1,5 @@
 with
-    source as (
-        select * from {{ source("adventure_works", "purchasing_shipmethod") }}
-    ),
+    source as (select * from {{ source("adventure_works", "purchasing_shipmethod") }}),
     renamed as (
         select
             shipmethodid as ship_method_id,

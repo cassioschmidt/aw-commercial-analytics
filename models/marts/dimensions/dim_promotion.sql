@@ -1,14 +1,11 @@
 {{ config(materialized="table") }}
 
 with
-    offers as (
-        select * from {{ ref("stg_adventure_works__sales_specialoffer") }}
-    ),
+    offers as (select * from {{ ref("stg_adventure_works__sales_specialoffer") }}),
     promotion as (
         select
-            {{
-                dbt_utils.generate_surrogate_key(["special_offer_id"])
-            }} as promotion_key,
+            {{ dbt_utils.generate_surrogate_key(["special_offer_id"]) }}
+            as promotion_key,
             special_offer_id,
             special_offer_description,
             special_offer_type,

@@ -1,14 +1,11 @@
 {{ config(materialized="table") }}
 
 with
-    methods as (
-        select * from {{ ref("stg_adventure_works__purchasing_shipmethod") }}
-    ),
+    methods as (select * from {{ ref("stg_adventure_works__purchasing_shipmethod") }}),
     ship_method as (
         select
-            {{
-                dbt_utils.generate_surrogate_key(["ship_method_id"])
-            }} as ship_method_key,
+            {{ dbt_utils.generate_surrogate_key(["ship_method_id"]) }}
+            as ship_method_key,
             ship_method_id,
             ship_method_name,
             ship_base_amount,
