@@ -1,0 +1,39 @@
+version: 2
+
+models:
+  - name: dim_currency
+    description: >
+      One row per currency registered in the source, plus the unknown and not
+      applicable members. Sales facts join it twice, by the currency recorded by
+      the order and by the local reporting currency of the country. The code and
+      the name stay as in the source, because no decode was provided. A currency
+      with no exchange rates is kept, so the dimension does not depend on which
+      rates have been loaded.
+    config:
+      meta:
+        owner: cassio.schmidt
+        domain: commercial
+        sensitivity: none
+    columns:
+      - name: currency_key
+        description: Surrogate key (hash of currency_code). Joined by the sales facts.
+        data_tests:
+          - unique
+          - not_null
+      - name: currency_code
+        description: >
+          Currency code of the source, kept as natural key. Unknown and Not
+          applicable for the special members.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__sales_currency')
+                field: currency_code
+                config:
+                  where: "currency_code not in ('Unknown', 'Not applicable')"
+      - name: currency_name
+        description: Name of the currency, as in the source.
+        data_tests:
+          - not_null
