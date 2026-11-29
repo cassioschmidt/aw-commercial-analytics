@@ -6,7 +6,7 @@ with
         {{
             dbt_utils.date_spine(
                 datepart="day",
-                start_date="cast('" 
+                start_date="cast('"
                 ~ var("date_dim_start", "2010-07-01")
                 ~ "' as date)",
                 end_date="dateadd('day', 1, cast('"
