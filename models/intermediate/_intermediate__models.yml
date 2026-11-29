@@ -43,3 +43,74 @@ models:
           - non_negative
       - name: is_latest_version
         description: True for the most recent cost version of each product.
+
+  - name: int_salesperson_versions
+    description: >
+      One row per salesperson and territory version. Business logic behind the
+      type 2 history of dim_salesperson. The territory history of the source is
+      kept as recorded. Where the source has no territory for a salesperson, the
+      row is marked as not recorded: salespeople without any history get one
+      version for all time, and a salesperson whose last recorded version has
+      ended gets an open version from the next day. The territory is null on
+      those rows and the sales stay attached to the salesperson.
+    config:
+      meta:
+        owner: cassio.schmidt
+        domain: commercial
+        sensitivity: none
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - sales_person_id
+              - valid_from
+    columns:
+      - name: sales_person_id
+        description: Natural key of the salesperson in the source system.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__sales_salesperson')
+                field: sales_person_id
+          - scd2_integrity:
+              arguments:
+                valid_from: valid_from
+                valid_to: valid_to
+      - name: territory_id
+        description: >
+          Territory covered by the salesperson in this version. Null when the
+          territory is not recorded.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__sales_salesterritory')
+                field: territory_id
+      - name: valid_from
+        description: First day of the version.
+        data_tests:
+          - not_null
+      - name: source_end_date
+        description: >
+          Last day of the version as recorded in the source. Null when the source
+          has no end date or when the row was created by the model.
+      - name: valid_to
+        description: >
+          Last day of the version in the model. 9999-12-31 for the latest version
+          of each salesperson.
+        data_tests:
+          - not_null
+      - name: territory_status
+        description: >
+          Recorded when the territory comes from the source history, Not recorded
+          when the model created the version because the source has no territory
+          for those days.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Recorded", "Not recorded"]
+      - name: is_latest_version
+        description: True for the most recent version of each salesperson.
+        data_tests:
+          - not_null
