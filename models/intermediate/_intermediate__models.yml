@@ -213,3 +213,74 @@ models:
         data_tests:
           - not_null
           - non_negative
+
+  - name: int_sales_order_fx
+    description: >
+      One row per sales order with the exchange rate for the local currency view.
+      The local currency of an order is the one of the country of its territory,
+      from the country_currency seed. The rate is the average rate of that
+      currency on the order date, from the exchange rate table, which always
+      converts from USD. When the local currency is USD no conversion is needed.
+      When the table has no rate for the day, the status is Missing and the rate
+      is empty, never zero. The currency and rate recorded by the order itself,
+      if any, are kept apart as order currency and order currency rate.
+    config:
+      meta:
+        owner: cassio.schmidt
+        domain: commercial
+        sensitivity: none
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "(fx_rate_status = 'Missing') = (local_currency_rate is null)"
+    columns:
+      - name: sales_order_id
+        description: Order the exchange rate belongs to.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__sales_salesorderheader')
+                field: sales_order_id
+      - name: local_currency_code
+        description: >
+          Local currency of the country of the order territory, from the
+          country_currency seed.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__sales_currency')
+                field: currency_code
+      - name: local_currency_rate
+        description: >
+          Units of the local currency for one USD, average rate of the order date.
+          1 when the local currency is USD. Empty when the status is Missing.
+        data_tests:
+          - non_negative
+      - name: fx_rate_status
+        description: >
+          Not needed when the local currency is USD, Daily rate when the rate was
+          found for the order date, Missing when the exchange rate table has no
+          rate for that day.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Not needed", "Daily rate", "Missing"]
+      - name: order_currency_code
+        description: >
+          Currency of the rate recorded by the order itself. Empty when the order
+          has no rate of its own. It can differ from the local currency.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__sales_currency')
+                field: currency_code
+      - name: order_currency_rate
+        description: >
+          Average rate recorded by the order itself, to the order currency. Empty
+          when the order has no rate of its own.
+        data_tests:
+          - non_negative
