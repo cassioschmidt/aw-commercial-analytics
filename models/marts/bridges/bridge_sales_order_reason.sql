@@ -28,8 +28,7 @@ with
             = 1 as is_first_reason
         from order_reasons
         inner join
-            reason_counts
-            on reason_counts.sales_order_id = order_reasons.sales_order_id
+            reason_counts on reason_counts.sales_order_id = order_reasons.sales_order_id
     ),
 
     weighted_reasons as (

@@ -7,8 +7,7 @@ with
             on bridge.sales_order_id = facts.sales_order_id
     ),
     total as (
-        select sum(net_sales_amount) as total_net
-        from {{ ref("fct_sales_order_line") }}
+        select sum(net_sales_amount) as total_net from {{ ref("fct_sales_order_line") }}
     )
 select weighted.weighted_net, total.total_net
 from weighted
