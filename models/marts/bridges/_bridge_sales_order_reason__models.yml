@@ -1,0 +1,56 @@
+version: 2
+
+models:
+  - name: bridge_sales_order_reason
+    description: >
+      Bridge between sales orders and sales reasons. Grain: one row per order and
+      reason. An order can have zero, one, two or three reasons, so the reason
+      cannot be a column of the facts. The weight is one divided by the number of
+      reasons of the order and the weights of an order add up to exactly 1, so
+      net sales multiplied by the weight and summed by reason gives the total net
+      sales. Orders without any reason get one row with weight 1. The reason is
+      Unknown for online orders, where it is recorded for most orders and is
+      missing, and Not applicable for reseller orders, because the source never
+      records a reason for that channel.
+    config:
+      meta:
+        owner: cassio.schmidt
+        domain: commercial
+        sensitivity: none
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - sales_order_id
+              - sales_reason_key
+    columns:
+      - name: sales_order_id
+        description: Order the reason belongs to. Joined to the sales facts.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__sales_salesorderheader')
+                field: sales_order_id
+      - name: sales_reason_key
+        description: Reason of the order, key of dim_sales_reason.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sales_reason')
+                field: sales_reason_key
+      - name: reason_weight
+        description: >
+          Share of the order given to this reason, between 0 and 1. The weights of
+          one order add up to 1. It is a factor to multiply the measures and not
+          a measure to add up.
+        config:
+          meta:
+            additivity: non-additive
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
