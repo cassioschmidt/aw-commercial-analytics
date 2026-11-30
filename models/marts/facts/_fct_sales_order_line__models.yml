@@ -1,0 +1,290 @@
+version: 2
+
+models:
+  - name: fct_sales_order_line
+    description: >
+      Grain: one row per sales order line, the lowest level of detail of the
+      source. It holds the foreign keys of the dimensions, the order and line
+      numbers as degenerate dimensions and the measures of the line. Net sales is
+      gross sales minus the discount, without tax and freight. Tax and freight
+      exist only on the order header and are spread across the lines by their
+      share of the order net sales. The standard cost is the one in force on the
+      order date. The amount in local currency uses the average rate of the order
+      date for the local currency of the country, and is empty when the exchange
+      rate table has no rate for that day.
+    config:
+      meta:
+        owner: cassio.schmidt
+        domain: commercial
+        sensitivity: none
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - sales_order_id
+              - sales_order_detail_id
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "abs(net_sales_amount - (gross_sales_amount - discount_amount)) < 0.0001"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "(fx_rate_status = 'Missing') = (net_sales_local_amount is null)"
+    columns:
+      - name: sales_order_id
+        description: Order number of the line, degenerate dimension.
+        data_tests:
+          - not_null
+      - name: sales_order_detail_id
+        description: Line number inside the source, degenerate dimension.
+        data_tests:
+          - not_null
+      - name: order_date_key
+        description: Date the order was placed, key of dim_date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: due_date_key
+        description: Date the order is due, key of dim_date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: ship_date_key
+        description: Date the order was shipped, key of dim_date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: customer_key
+        description: Customer of the order, key of dim_customer.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+      - name: product_key
+        description: >
+          Version of the product in force on the order date, key of dim_product.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_key
+      - name: salesperson_key
+        description: >
+          Version of the salesperson in force on the order date, key of
+          dim_salesperson. Not applicable for orders without a salesperson.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_salesperson')
+                field: salesperson_key
+      - name: territory_key
+        description: Territory recorded on the order, key of dim_sales_territory.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sales_territory')
+                field: territory_key
+      - name: ship_to_geography_key
+        description: Delivery location of the order, key of dim_geography.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_geography')
+                field: geography_key
+      - name: promotion_key
+        description: Special offer applied to the line, key of dim_promotion.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_promotion')
+                field: promotion_key
+      - name: ship_method_key
+        description: Ship method of the order, key of dim_ship_method.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_ship_method')
+                field: ship_method_key
+      - name: order_profile_key
+        description: >
+          Sales channel, status and card type of the order, key of
+          dim_order_profile.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_order_profile')
+                field: order_profile_key
+      - name: local_currency_key
+        description: >
+          Local currency of the country of the order territory, key of
+          dim_currency.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_currency')
+                field: currency_key
+      - name: order_currency_key
+        description: >
+          Currency of the rate recorded by the order itself, key of dim_currency.
+          Not applicable when the order has no rate of its own.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_currency')
+                field: currency_key
+      - name: order_quantity
+        description: Units sold in the line.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+          - non_negative
+      - name: unit_price
+        description: Price of one unit before discount, in USD.
+        config:
+          meta:
+            additivity: non-additive
+        data_tests:
+          - not_null
+          - non_negative
+      - name: unit_price_discount
+        description: Discount of the line as a fraction of the unit price.
+        config:
+          meta:
+            additivity: non-additive
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+      - name: gross_sales_amount
+        description: Quantity times unit price, before discount, in USD.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+          - non_negative
+      - name: discount_amount
+        description: Gross sales times the discount percent of the line, in USD.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+          - non_negative
+      - name: net_sales_amount
+        description: >
+          Gross sales minus the discount, in USD, without tax and freight.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+          - non_negative
+      - name: allocated_tax_amount
+        description: >
+          Share of the order tax given to the line by its part of the order net
+          sales, in USD.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+          - non_negative
+      - name: allocated_freight_amount
+        description: >
+          Share of the order freight given to the line by its part of the order
+          net sales, in USD.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+          - non_negative
+      - name: total_due_amount
+        description: >
+          Net sales plus allocated tax plus allocated freight, in USD, as billed.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+          - non_negative
+      - name: standard_cost_amount
+        description: >
+          Quantity times the standard cost in force on the order date, in USD.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+          - non_negative
+      - name: gross_margin_amount
+        description: >
+          Net sales minus the standard cost amount, in USD. It can be negative
+          when a line is sold below cost.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+      - name: net_sales_local_amount
+        description: >
+          Net sales converted to the local currency of the country. Empty when the
+          exchange rate status is Missing. It adds up only inside one local
+          currency, never across countries with different currencies.
+        config:
+          meta:
+            additivity: semi-additive
+        data_tests:
+          - non_negative
+      - name: local_currency_rate
+        description: >
+          Units of the local currency for one USD, average rate of the order date.
+          1 when the local currency is USD. Empty when the status is Missing.
+        config:
+          meta:
+            additivity: non-additive
+        data_tests:
+          - non_negative
+      - name: fx_rate_status
+        description: >
+          Not needed when the local currency is USD, Daily rate when the rate was
+          found for the order date, Missing when the exchange rate table has no
+          rate for that day.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Not needed", "Daily rate", "Missing"]
+      - name: order_currency_rate
+        description: >
+          Average rate recorded by the order itself, to the order currency. Empty
+          when the order has no rate of its own.
+        config:
+          meta:
+            additivity: non-additive
+        data_tests:
+          - non_negative
