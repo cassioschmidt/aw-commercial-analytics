@@ -60,8 +60,9 @@ with
             *,
             order_tax_amount
             - sum(tax_rounded) over (partition by sales_order_id) as tax_residual,
-            order_freight_amount
-            - sum(freight_rounded) over (partition by sales_order_id) as freight_residual
+            order_freight_amount - sum(freight_rounded) over (
+                partition by sales_order_id
+            ) as freight_residual
         from rounded
     )
 
@@ -78,6 +79,7 @@ select
     net_sales_amount,
     tax_rounded
     + case when is_first_line then tax_residual else 0 end as allocated_tax_amount,
-    freight_rounded
-    + case when is_first_line then freight_residual else 0 end as allocated_freight_amount
+    freight_rounded + case
+        when is_first_line then freight_residual else 0
+    end as allocated_freight_amount
 from residuals

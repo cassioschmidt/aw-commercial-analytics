@@ -117,7 +117,9 @@ select
     net_sales_amount,
     allocated_tax_amount,
     allocated_freight_amount,
-    net_sales_amount + allocated_tax_amount + allocated_freight_amount as total_due_amount,
+    net_sales_amount
+    + allocated_tax_amount
+    + allocated_freight_amount as total_due_amount,
     standard_cost_amount,
     net_sales_amount - standard_cost_amount as gross_margin_amount,
     net_sales_amount * local_currency_rate as net_sales_local_amount,
