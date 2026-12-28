@@ -1,0 +1,229 @@
+version: 2
+
+models:
+  - name: fct_sales_order
+    description: >
+      Grain: one row per sales order, the header level of the source. It holds
+      the foreign keys of the dimensions that belong to the whole order, the
+      order number as a degenerate dimension, the amounts of the order header and
+      the delivery time measures. Product and promotion are not here because they
+      belong to the order line, see fct_sales_order_line. Use this fact to count
+      orders and to analyse order value and delivery time without repeating the
+      order amounts on each line. Days to ship and days to due are counted from
+      the order date. Days ship before due is the due date minus the ship date, so
+      it is negative when the order shipped after the due date. The shipped on time
+      flag is true when the ship date is not after the due date, false when it is,
+      and empty when the order has no ship date yet.
+    config:
+      meta:
+        owner: cassio.schmidt
+        domain: commercial
+        sensitivity: none
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: >
+              abs(total_due_amount - (subtotal_amount + tax_amount +
+              freight_amount)) < 0.0001
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "(ship_date_key = -1) = (is_shipped_on_time is null)"
+    columns:
+      - name: sales_order_id
+        description: Order number, degenerate dimension and natural key of the order.
+        data_tests:
+          - not_null
+          - unique
+      - name: order_date_key
+        description: Date the order was placed, key of dim_date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: due_date_key
+        description: Date the order is due, key of dim_date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: ship_date_key
+        description: >
+          Date the order was shipped, key of dim_date. Unknown when the order has
+          no ship date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: customer_key
+        description: Customer of the order, key of dim_customer.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+      - name: salesperson_key
+        description: >
+          Version of the salesperson in force on the order date, key of
+          dim_salesperson. Not applicable for orders without a salesperson.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_salesperson')
+                field: salesperson_key
+      - name: territory_key
+        description: Territory recorded on the order, key of dim_sales_territory.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sales_territory')
+                field: territory_key
+      - name: ship_to_geography_key
+        description: Delivery location of the order, key of dim_geography.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_geography')
+                field: geography_key
+      - name: ship_method_key
+        description: Ship method of the order, key of dim_ship_method.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_ship_method')
+                field: ship_method_key
+      - name: order_profile_key
+        description: >
+          Sales channel, status and card type of the order, key of
+          dim_order_profile.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_order_profile')
+                field: order_profile_key
+      - name: local_currency_key
+        description: >
+          Local currency of the country of the order territory, key of
+          dim_currency.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_currency')
+                field: currency_key
+      - name: order_currency_key
+        description: >
+          Currency of the rate recorded by the order itself, key of dim_currency.
+          Not applicable when the order has no rate of its own.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_currency')
+                field: currency_key
+      - name: order_count
+        description: Always 1, so that summing it counts orders.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1]
+                quote: false
+      - name: line_count
+        description: Number of order lines of the order.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+      - name: subtotal_amount
+        description: >
+          Sum of the line totals of the order, before tax and freight, in USD.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+          - non_negative
+      - name: tax_amount
+        description: Tax of the order, in USD.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+          - non_negative
+      - name: freight_amount
+        description: Freight of the order, in USD.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+          - non_negative
+      - name: total_due_amount
+        description: Subtotal plus tax plus freight, in USD, as billed.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+          - non_negative
+      - name: days_to_ship
+        description: >
+          Days from the order date to the ship date. Empty when the order has no
+          ship date. Use it as an average, never as a sum.
+        config:
+          meta:
+            additivity: non-additive
+        data_tests:
+          - non_negative
+      - name: days_to_due
+        description: >
+          Days from the order date to the due date. Use it as an average, never
+          as a sum.
+        config:
+          meta:
+            additivity: non-additive
+        data_tests:
+          - not_null
+          - non_negative
+      - name: days_ship_before_due
+        description: >
+          Days of margin between the ship date and the due date. Negative when
+          the order shipped after the due date. Empty when the order has no ship
+          date. Use it as an average, never as a sum.
+        config:
+          meta:
+            additivity: non-additive
+      - name: is_shipped_on_time
+        description: >
+          True when the ship date is not after the due date, false when it is
+          after. Empty when the order has no ship date yet, so it counts neither
+          as on time nor as late. For a percentage, divide the orders flagged true
+          by the orders that have a ship date.
+        config:
+          meta:
+            additivity: non-additive
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
