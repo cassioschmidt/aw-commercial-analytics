@@ -40,7 +40,10 @@ with
             fiscal_quarter,
             fiscal_month_number,
             'FY' || fiscal_year as fiscal_year_label,
-            'FY' || fiscal_year || ' Q' || fiscal_quarter as fiscal_quarter_label
+            'FY' || fiscal_year || ' Q' || fiscal_quarter as fiscal_quarter_label,
+            min(cast(to_char(full_date, 'YYYYMMDD') as integer)) over (
+                partition by fiscal_year, fiscal_quarter
+            ) as fiscal_quarter_key
         from calendar
     ),
 
@@ -59,7 +62,8 @@ with
             cast(null as integer) as fiscal_quarter,
             cast(null as integer) as fiscal_month_number,
             'Unknown' as fiscal_year_label,
-            'Unknown' as fiscal_quarter_label
+            'Unknown' as fiscal_quarter_label,
+            -1 as fiscal_quarter_key
     )
 
 select *
