@@ -1,0 +1,72 @@
+version: 2
+
+models:
+  - name: dim_fiscal_quarter
+    description: >
+      Conformed rollup dimension at fiscal quarter grain: one row per fiscal
+      quarter of dim_date (2010-07-01 to 2016-06-30) plus an unknown member
+      (fiscal_quarter_key = -1). It is derived from dim_date, so the fiscal year
+      rule (1 July to 30 June, named by the year in which it ends) lives only in
+      the fiscal macros. Facts whose natural period is the quarter, such as the
+      sales quota, join here instead of carrying a day level date.
+    config:
+      meta:
+        owner: cassio.schmidt
+        domain: commercial
+        sensitivity: none
+    columns:
+      - name: fiscal_quarter_key
+        description: >
+          Key in the format yyyymmdd (integer) of the first day of the quarter,
+          the same value as date_key in dim_date for that day. -1 is the unknown
+          member.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: fiscal_year
+        description: >
+          Fiscal year named by the year in which it ends. Null for the unknown
+          member.
+      - name: fiscal_quarter
+        description: >
+          Fiscal quarter, 1 to 4. Q1 is July to September. Null for the unknown
+          member.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4]
+                quote: false
+      - name: fiscal_year_label
+        description: Fiscal year as text, for example FY2014.
+        data_tests:
+          - not_null
+      - name: fiscal_quarter_label
+        description: Fiscal year and quarter as text, for example FY2014 Q1.
+        data_tests:
+          - unique
+          - not_null
+      - name: quarter_start_date
+        description: First day of the quarter. Null for the unknown member.
+        data_tests:
+          - unique
+      - name: quarter_end_date
+        description: Last day of the quarter. Null for the unknown member.
+        data_tests:
+          - unique
+          - date_not_before:
+              arguments:
+                compare_column: quarter_start_date
+      - name: days_in_quarter
+        description: >
+          Number of calendar days of the quarter in dim_date. A value below the
+          real length of the quarter means the date range starts or ends in the
+          middle of a quarter. Null for the unknown member.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 90
+                max_value: 92
