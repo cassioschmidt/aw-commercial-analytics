@@ -19,7 +19,7 @@ clean-targets:
 
 vars:
   fiscal_year_start_month: 7
-  date_diim_start: "2010-07-01"
+  date_dim_start: "2010-07-01"
   date_dim_end: "2016-06-30"
 
 models:
