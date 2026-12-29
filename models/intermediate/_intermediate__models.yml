@@ -3,12 +3,15 @@ version: 2
 models:
   - name: int_product_versions
     description: >
-      One row per product and standard cost version. Business logic behind the
-      type 2 history of dim_product. The latest version of each product is kept
-      open (valid_to = 9999-12-31) so that orders placed after the end of the
-      source cost history use the last known cost. Products without any cost
-      history get a single version starting on 1900-01-01 with the cost recorded
-      on the product table.
+      One row per salesperson and territory version. Business logic behind the
+      type 2 history of dim_salesperson. The territory history of the source is
+      kept as recorded. Where the source has no territory for a salesperson, the
+      row is marked as not recorded: salespeople without any history get one
+      version for all time, a salesperson whose last recorded version has ended
+      gets an open version from the next day, and every salesperson with history
+      gets a version from 1900-01-01 to the day before the first recorded one.
+      The territory is null on those rows and the sales stay attached to the
+      salesperson. Together the versions of a salesperson cover every date.
     config:
       meta:
         owner: cassio.schmidt
