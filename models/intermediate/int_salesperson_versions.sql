@@ -42,6 +42,17 @@ with
                 where history.sales_person_id = salespeople.sales_person_id
             )
     ),
+    versions_before_first as (
+        select
+            sales_person_id,
+            cast(null as integer) as territory_id,
+            cast('1900-01-01' as date) as valid_from,
+            cast(null as date) as source_end_date,
+            {{ dbt.dateadd("day", -1, "min(valid_from)") }} as valid_to,
+            'Not recorded' as territory_status
+        from recorded_versions
+        group by sales_person_id
+    ),
     all_versions as (
         select
             sales_person_id,
@@ -57,6 +68,9 @@ with
         union all
         select *
         from versions_without_history
+        union all
+        select *
+        from versions_before_first
     )
 select
     sales_person_id,
