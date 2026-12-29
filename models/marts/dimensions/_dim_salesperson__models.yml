@@ -8,11 +8,12 @@ models:
       starts the day after the previous one ends, and the latest version is open
       (valid_to = 9999-12-31). A sales fact joins the version whose period holds
       the order date. Where the source has no territory for a salesperson on a
-      date, the version exists with the status Not recorded and an Unknown
-      territory, so the sales stay attached to the salesperson. Names are
-      personal data and bonus and commission are compensation data, both
-      classified in meta. Not applicable is used by orders without a
-      salesperson, such as online orders.
+      date, including the days before the first recorded territory, the version
+      exists with the status Not recorded and an Unknown territory, so the sales
+      and the quotas stay attached to the salesperson. Names are personal data
+      and bonus and commission are compensation data, both classified in meta.
+      Not applicable is used by orders without a salesperson, such as online
+      orders.
     config:
       meta:
         owner: cassio.schmidt
