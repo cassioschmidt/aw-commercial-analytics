@@ -355,6 +355,9 @@ models:
               arguments:
                 to: ref('stg_adventure_works__sales_currency')
                 field: currency_code
+          - accepted_values:
+              arguments:
+                values: ["USD"]
       - name: to_currency_code
         description: Currency being converted to.
         data_tests:

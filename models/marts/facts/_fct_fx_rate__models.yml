@@ -1,0 +1,78 @@
+version: 2
+
+models:
+  - name: fct_fx_rate
+    description: >
+      Grain: one row per source currency, target currency and day. Daily exchange
+      rates of the source, stated as units of the target currency for one unit of
+      the source currency. All the rates of the source start from USD, the
+      reporting currency. Multiply an amount in USD by the rate to get the local
+      currency, and divide an amount in local currency by the rate to get USD. A
+      day after the last rate of a currency has no row, the rate is never carried
+      forward. Use this fact to analyse the exchange rate over time and to compare
+      it with the budget rates.
+    config:
+      meta:
+        owner: cassio.schmidt
+        domain: commercial
+        sensitivity: none
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - rate_date_key
+              - from_currency_key
+              - to_currency_key
+    columns:
+      - name: rate_date_key
+        description: Day of the exchange rate, key of dim_date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: from_currency_key
+        description: >
+          Currency being converted from, key of dim_currency. It is always USD, which
+          is tested on the staging model.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_currency')
+                field: currency_key
+      - name: to_currency_key
+        description: Currency being converted to, key of dim_currency.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_currency')
+                field: currency_key
+      - name: average_rate
+        description: >
+          Average exchange rate of the day, in units of the target currency for one
+          unit of the source currency. Never add rates.
+        config:
+          meta:
+            additivity: non-additive
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                inclusive: false
+      - name: end_of_day_rate
+        description: >
+          Exchange rate at the end of the day, in units of the target currency for
+          one unit of the source currency. Never add rates.
+        config:
+          meta:
+            additivity: non-additive
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                inclusive: false
