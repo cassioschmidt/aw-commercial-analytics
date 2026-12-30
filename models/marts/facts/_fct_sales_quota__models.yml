@@ -3,14 +3,14 @@ version: 2
 models:
   - name: fct_sales_quota
     description: >
-      Grain: one row per salesperson version and quota date, which is one quota
-      per salesperson per fiscal quarter. It holds the key of the fiscal quarter
-      and of the salesperson version in force on the quota date, plus the quota
-      amount. The quota dates of the source do not fall on the first day of a
-      quarter, but each one falls in a different fiscal quarter, so the quarter is
-      the period of the quota and the original date is kept only for traceability.
-      Use this fact with dim_fiscal_quarter to compare the quota with the sales of
-      the same salesperson and quarter.
+      Grain: one row per salesperson per fiscal quarter. It holds the key of the
+      fiscal quarter, the key of the salesperson version in force on the quota
+      date of the source, and the quota amount. The quota dates of the source do
+      not fall on the first day of a quarter, but each one falls in a different
+      fiscal quarter, so the quarter is the period of the quota. The original date
+      stays in stg_adventure_works__sales_salespersonquotahistory. Use this fact
+      with dim_fiscal_quarter to compare the quota with the sales of the same
+      salesperson and quarter.
     config:
       meta:
         owner: cassio.schmidt
@@ -43,13 +43,6 @@ models:
               arguments:
                 to: ref('dim_salesperson')
                 field: salesperson_key
-      - name: quota_date
-        description: >
-          Date recorded in the source for the quota. It is not the first day of
-          the quarter, so group by fiscal_quarter_key and never by this date. Kept
-          for traceability to the source.
-        data_tests:
-          - not_null
       - name: sales_quota_amount
         description: >
           Sales quota of the salesperson for the fiscal quarter, as recorded in
