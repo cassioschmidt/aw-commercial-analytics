@@ -1,0 +1,86 @@
+version: 2
+
+models:
+  - name: fct_salesperson_quarter
+    description: >
+      Grain: one row per salesperson per fiscal quarter with sales or a quota. It
+      brings together the net sales of fct_sales_order_line and the quota of
+      fct_sales_quota, so the attainment is calculated without joining facts in
+      Sigma. The quota belongs to the person, so all the sales of the person in
+      the quarter are compared with the whole quota, even when the person changed
+      territory during the quarter. In that case the row carries the salesperson
+      version in force on the last day of the quarter. For sales by the territory
+      covered on the order date use fct_sales_order_line. Orders without a
+      salesperson, such as online orders, are not part of this fact. Quota
+      Attainment % is net_sales_with_quota_amount divided by sales_quota_amount,
+      calculated after adding the rows.
+    config:
+      meta:
+        owner: cassio.schmidt
+        domain: commercial
+        sensitivity: none
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - salesperson_key
+              - fiscal_quarter_key
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: >
+              net_sales_with_quota_amount = iff(sales_quota_amount is null, 0,
+              net_sales_amount)
+    columns:
+      - name: fiscal_quarter_key
+        description: >
+          Fiscal quarter of the order date and of the quota, key of
+          dim_fiscal_quarter.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_fiscal_quarter')
+                field: fiscal_quarter_key
+      - name: salesperson_key
+        description: >
+          Version of the salesperson in force on the last day of the quarter, key
+          of dim_salesperson.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_salesperson')
+                field: salesperson_key
+      - name: net_sales_amount
+        description: >
+          Net sales of the salesperson in the quarter, after discounts and before
+          tax and freight, in USD. Sum of net_sales_amount of
+          fct_sales_order_line by order date. Zero when the salesperson has a
+          quota and no sales.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+          - non_negative
+      - name: net_sales_with_quota_amount
+        description: >
+          Net sales of the quarters in which the salesperson has a quota, in USD.
+          Zero when there is no quota. It is the numerator of Quota Attainment %,
+          so sales without a quota do not raise the attainment of a total.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+          - non_negative
+      - name: sales_quota_amount
+        description: >
+          Sales quota of the salesperson for the quarter, from fct_sales_quota.
+          Null when the source has no quota for that quarter, and then the
+          attainment is empty, not zero.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - non_negative
