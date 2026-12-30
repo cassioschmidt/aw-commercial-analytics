@@ -18,7 +18,6 @@ with
 
     joined as (
         select
-            quota_context.quota_date,
             quota_context.sales_quota_amount,
             salespeople.salesperson_key,
             dates.fiscal_quarter_key
@@ -34,6 +33,5 @@ with
 select
     coalesce(fiscal_quarter_key, -1) as fiscal_quarter_key,
     coalesce(salesperson_key, {{ unknown_member_key() }}) as salesperson_key,
-    quota_date,
     sales_quota_amount
 from joined
