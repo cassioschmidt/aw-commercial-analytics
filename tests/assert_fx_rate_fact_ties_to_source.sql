@@ -33,4 +33,3 @@ where
     source_rates.rate_count is distinct from fact_rates.rate_count
     or source_rates.average_rate_sum is distinct from fact_rates.average_rate_sum
     or source_rates.end_of_day_rate_sum is distinct from fact_rates.end_of_day_rate_sum
-    
