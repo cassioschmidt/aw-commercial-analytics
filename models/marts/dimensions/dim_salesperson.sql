@@ -17,8 +17,15 @@ with
                 )
             }} as salesperson_key,
             versions.sales_person_id,
-            coalesce(persons.first_name, 'Unknown') as first_name,
-            coalesce(persons.last_name, 'Unknown') as last_name,
+            coalesce(
+                persons.first_name
+                || ' '
+                || left(persons.last_name, 1)
+                || '. ('
+                || versions.sales_person_id
+                || ')',
+                'Salesperson ' || versions.sales_person_id
+            ) as salesperson_label,
             coalesce(
                 territories.territory_key, {{ unknown_member_key() }}
             ) as covered_territory_key,
@@ -41,8 +48,7 @@ with
         select
             {{ unknown_member_key() }} as salesperson_key,
             cast(null as integer) as sales_person_id,
-            'Unknown' as first_name,
-            'Unknown' as last_name,
+            'Unknown' as salesperson_label,
             {{ unknown_member_key() }} as covered_territory_key,
             'Unknown' as territory_name,
             'Unknown' as territory_group,
@@ -59,8 +65,7 @@ with
         select
             {{ not_applicable_key() }} as salesperson_key,
             cast(null as integer) as sales_person_id,
-            'Not applicable' as first_name,
-            'Not applicable' as last_name,
+            'Not applicable' as salesperson_label,
             {{ not_applicable_key() }} as covered_territory_key,
             'Not applicable' as territory_name,
             'Not applicable' as territory_group,

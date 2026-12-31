@@ -10,9 +10,10 @@ models:
       the order date. Where the source has no territory for a salesperson on a
       date, including the days before the first recorded territory, the version
       exists with the status Not recorded and an Unknown territory, so the sales
-      and the quotas stay attached to the salesperson. Names are personal data
-      and bonus and commission are compensation data, both classified in meta.
-      Not applicable is used by orders without a salesperson, such as online
+      and the quotas stay attached to the salesperson. The full name is personal
+      data and stays in staging, and the label shows it partially masked. Bonus and
+      commission are compensation data, to be hidden in Sigma from users outside
+      HR. Not applicable is used by orders without a salesperson, such as online
       orders.
     config:
       meta:
@@ -52,22 +53,16 @@ models:
               arguments:
                 valid_from: valid_from
                 valid_to: valid_to
-      - name: first_name
+      - name: salesperson_label
         description: >
-          First name of the salesperson, current value (type 1). Personal data,
-          to be masked.
+          Name to show in reports: first name, initial of the last name and
+          sales_person_id, for example Maria S. (999). It is a partial mask, chosen
+          so that managers recognise their team while the full name stays in
+          staging. Salesperson plus the id when the source has no name.
         config:
           meta:
             sensitivity: pii
-        data_tests:
-          - not_null
-      - name: last_name
-        description: >
-          Last name of the salesperson, current value (type 1). Personal data,
-          to be masked.
-        config:
-          meta:
-            sensitivity: pii
+            masking: partial
         data_tests:
           - not_null
       - name: covered_territory_key

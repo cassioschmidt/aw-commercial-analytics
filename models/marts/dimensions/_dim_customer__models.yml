@@ -5,7 +5,8 @@ models:
     description: >
       One row per customer, plus the unknown and not applicable members.
       A customer is a Store when store_id is filled in and an Individual otherwise.
-      Person names exist only for Individual customers and are personal data.
+      Names of Individual customers are personal data and stay in staging. Reports
+      show customer_label instead.
       The contact person of a store is left out on purpose:
       a store can have several contacts, which would break the one row per customer grain.
       If a question needs them, they belong in a separate dim_contact.
@@ -13,7 +14,7 @@ models:
       meta:
         owner: cassio.schmidt
         domain: commercial
-        sensitivity: pii
+        sensitivity: none
     columns:
       - name: customer_key
         description: Surrogate key (hash of customer_id). Joined by the sales facts.
@@ -53,21 +54,10 @@ models:
           customers.
         data_tests:
           - not_null
-      - name: first_name
+      - name: customer_label
         description: >
-          First name of the person, for Individual customers only. Not
-          applicable for Store customers. Personal data, to be masked.
-        config:
-          meta:
-            sensitivity: pii
-        data_tests:
-          - not_null
-      - name: last_name
-        description: >
-          Last name of the person, for Individual customers only. Not
-          applicable for Store customers. Personal data, to be masked.
-        config:
-          meta:
-            sensitivity: pii
+          Name to show in reports: the store name for Store customers and Customer
+          plus the customer_id for Individual customers, so no person name reaches
+          the marts. Unknown when a store has no name.
         data_tests:
           - not_null
