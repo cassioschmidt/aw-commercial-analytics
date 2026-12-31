@@ -145,6 +145,21 @@ models:
         data_tests:
           - unique
           - not_null
+      - name: first_name
+        description: First name of the person. Personal data, never exposed in marts.
+        config:
+          meta:
+            sensitivity: pii
+      - name: middle_name
+        description: Middle name of the person. Personal data, never exposed in marts.
+        config:
+          meta:
+            sensitivity: pii
+      - name: last_name
+        description: Last name of the person. Personal data, never exposed in marts.
+        config:
+          meta:
+            sensitivity: pii
 
   - name: stg_adventure_works__sales_store
     description: Stores that buy from the company.

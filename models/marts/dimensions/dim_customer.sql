@@ -5,19 +5,14 @@ with
 
     stores as (select * from {{ ref("stg_adventure_works__sales_store") }}),
 
-    persons as (select * from {{ ref("stg_adventure_works__person_person") }}),
-
     joined as (
         select
             customers.customer_id,
             customers.store_id,
             customers.person_id,
-            stores.store_name,
-            persons.first_name,
-            persons.last_name
+            stores.store_name
         from customers
         left join stores on customers.store_id = stores.store_id
-        left join persons on customers.person_id = persons.person_id
     ),
 
     typed_customers as (
@@ -35,15 +30,10 @@ with
                 else 'Not applicable'
             end as store_name,
             case
-                when store_id is null
-                then coalesce(first_name, 'Unknown')
-                else 'Not applicable'
-            end as first_name,
-            case
-                when store_id is null
-                then coalesce(last_name, 'Unknown')
-                else 'Not applicable'
-            end as last_name
+                when store_id is not null
+                then coalesce(store_name, 'Unknown')
+                else 'Customer ' || customer_id
+            end as customer_label
         from joined
     ),
 
@@ -55,8 +45,7 @@ with
             cast(null as integer) as store_id,
             cast(null as integer) as person_id,
             'Unknown' as store_name,
-            'Unknown' as first_name,
-            'Unknown' as last_name
+            'Unknown' as customer_label
     ),
 
     not_applicable_member as (
@@ -67,8 +56,7 @@ with
             cast(null as integer) as store_id,
             cast(null as integer) as person_id,
             'Not applicable' as store_name,
-            'Not applicable' as first_name,
-            'Not applicable' as last_name
+            'Not applicable' as customer_label
     )
 
 select *
