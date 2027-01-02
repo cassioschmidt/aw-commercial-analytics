@@ -118,6 +118,8 @@ copy of the data. Marts are tables because the report reads them many times.
 | `fct_sales_quota` | Quota of a salesperson in a fiscal quarter |
 | `fct_salesperson_quarter` | Salesperson and fiscal quarter |
 | `fct_fx_rate` | Currency pair and day |
+| `fct_work_order` | Manufacturing work order |
+| `fct_purchase_order_line` | Purchase order line |
 | `bridge_sales_order_reason` | Order and sales reason, with a weight |
  
 ### Modeling rules
@@ -143,8 +145,8 @@ copy of the data. Marts are tables because the report reads them many times.
  
 | Use | Models | Estimate per month |
 | --- | --- | --- |
-| Production job, weekly | 49 per run | About 210 |
-| CI job | Only modified models and their children, 49 at most | Up to 490 for 10 pull requests |
+| Production job, weekly | 56 per run | About 240 |
+| CI job | Only modified models and their children, 56 at most | Up to 560 for 10 pull requests |
 | Development | Only the models being changed | The rest of the cap |
  
 How the project stays under the cap:
@@ -173,6 +175,7 @@ test has its reason next to it in the yml file.
 | Reconciliation | Tax and freight split across lines add up to the order | `assert_allocated_tax_and_freight_tie_to_order_header` |
 | Reconciliation | The order fact matches the line fact | `assert_order_fact_ties_to_line_fact` |
 | Reconciliation | Quotas and exchange rates match the source | `assert_quota_fact_ties_to_source`, `assert_fx_rate_fact_ties_to_source` |
+| Reconciliation | Work orders and purchases match the source | `assert_work_order_fact_ties_to_source`, `assert_purchase_fact_ties_to_order_header` |
 | Reconciliation | Quarterly results match the facts they come from | `assert_salesperson_quarter_ties_to_facts` |
 | Business rules | Sales by reason add up to total Net Sales | `assert_bridge_weights_sum_to_one_per_order`, `assert_net_sales_by_sales_reason_adds_up_to_total` |
 | Business rules | Amounts are not negative and dates follow a valid order | `non_negative`, `date_not_before` |
@@ -186,13 +189,26 @@ test has its reason next to it in the yml file.
 `non_negative`, `date_not_before` and `scd2_integrity` are custom generic tests. Their
 arguments are documented in `tests/generic/_generic_tests.yml`.
  
+## Documentation, exposure and selectors
+ 
+- `models/docs/overview.md` is the home page of the dbt docs. It has the business rules
+  and the data-quality log: each issue, the rows affected, the rule and the test.
+- `models/exposures.yml` declares the Sigma workbook and the marts it uses.
+- `selectors.yml` names the common selections:
+ 
+```bash
+dbt build --selector project_build    # everything except dbt_project_evaluator
+dbt build --selector report_tables    # only what the Sigma workbook needs
+dbt test --selector source_tests      # raw tables, before any transformation
+dbt build --selector marts_only       # only the star schemas
+```
+ 
 ## Known gaps
  
-- Inventory, purchasing and production have no marts.
+- Inventory has no mart.
 - The report reads a copy of the marts exported as CSV, not a live connection.
 - Not built yet: semantic models and metrics, snapshots, a microbatch model, model
-  versions, groups, exposures and selectors.
-- Business rules are written in the model and column descriptions, not in docs blocks.
+  versions and groups.
 - Some source and staging columns still have no description.
  
 Choices that depend on Snowflake are listed in [PORTABILITY.md](PORTABILITY.md).
