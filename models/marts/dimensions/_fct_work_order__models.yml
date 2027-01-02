@@ -1,0 +1,118 @@
+version: 2
+
+models:
+  - name: fct_work_order
+    description: >
+      Grain: one row per manufacturing work order. It holds the keys of the start, due
+      and end dates, the product version in force on the start date, the scrap reason
+      and the quantities of the order. Use it for Scrap Rate %, which is scrapped
+      quantity divided by order quantity, and for Late Work Order %, which is late
+      work orders divided by all completed work orders.
+    config:
+      meta:
+        owner: cassio.schmidt
+        domain: production
+        sensitivity: none
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "scrapped_quantity <= order_quantity"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "is_late is null or is_late = (days_past_due > 0)"
+    columns:
+      - name: work_order_id
+        description: Work order number, degenerate dimension and natural key.
+        data_tests:
+          - unique
+          - not_null
+      - name: start_date_key
+        description: Date the work started, key of dim_date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: due_date_key
+        description: Date the work was due, key of dim_date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: end_date_key
+        description: >
+          Date the work ended, key of dim_date. It is -1 while the work order is open.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: product_key
+        description: >
+          Version of the product in force on the start date, key of dim_product. Work
+          orders started before the first recorded cost of the product use its first
+          version, because the fact needs the product and not its cost.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_key
+      - name: scrap_reason_key
+        description: >
+          Reason of the scrap, key of dim_scrap_reason. Not applicable when nothing was
+          scrapped. Unknown when units were scrapped and the source has no reason.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_scrap_reason')
+                field: scrap_reason_key
+      - name: work_order_count
+        description: Always 1. Add it to count work orders.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+      - name: order_quantity
+        description: Units to produce in the work order.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+          - non_negative
+      - name: scrapped_quantity
+        description: Units of the work order that failed and were discarded.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+          - non_negative
+      - name: days_to_complete
+        description: >
+          Days from the start date to the end date. Null while the work order is open.
+          Use the average, not the sum.
+        config:
+          meta:
+            additivity: non-additive
+        data_tests:
+          - non_negative
+      - name: days_past_due
+        description: >
+          Days from the due date to the end date. Positive when the work ended late,
+          negative when it ended early. Null while the work order is open. Use the
+          average, not the sum.
+        config:
+          meta:
+            additivity: non-additive
+      - name: is_late
+        description: >
+          True when the work ended after the due date, false when it ended on or before
+          it. Null while the work order is open.
