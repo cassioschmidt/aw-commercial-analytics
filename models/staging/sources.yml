@@ -490,3 +490,86 @@ sources:
           freshness:
             warn_after: {count: 380, period: day}
             error_after: {count: 400, period: day}
+
+      - name: purchasing_purchaseorderheader
+        description: 'Purchase orders sent to vendors, one row per order. Expected arrival: monthly, with the purchasing extract (transactional data).'
+        columns:
+          - name: purchaseorderid
+            data_tests:
+              - unique
+              - not_null
+          - name: vendorid
+            data_tests:
+              - not_null
+          - name: orderdate
+            data_tests:
+              - not_null
+          - name: shipdate
+            data_tests:
+              - date_not_before:
+                  arguments:
+                    compare_column: orderdate
+          - name: status
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: [1, 2, 3, 4]
+                    quote: false
+        config:
+          freshness:
+            warn_after: {count: 35, period: day}
+            error_after: {count: 45, period: day}
+      - name: purchasing_purchaseorderdetail
+        description: 'Lines of the purchase orders, one row per product ordered. Expected arrival: monthly, with the purchasing extract (transactional data).'
+        columns:
+          - name: purchaseorderdetailid
+            data_tests:
+              - unique
+              - not_null
+          - name: purchaseorderid
+            data_tests:
+              - not_null
+          - name: productid
+            data_tests:
+              - not_null
+          - name: orderqty
+            data_tests:
+              - not_null
+              - non_negative
+          - name: unitprice
+            data_tests:
+              - not_null
+              - non_negative
+          - name: receivedqty
+            data_tests:
+              - not_null
+              - non_negative
+          - name: rejectedqty
+            data_tests:
+              - not_null
+              - non_negative
+        config:
+          freshness:
+            warn_after: {count: 35, period: day}
+            error_after: {count: 45, period: day}
+      - name: purchasing_vendor
+        description: 'Companies that sell parts and goods to Adventure Works. Expected arrival: quarterly (master data that changes slowly).'
+        columns:
+          - name: businessentityid
+            data_tests:
+              - unique
+              - not_null
+          - name: name
+            data_tests:
+              - not_null
+          - name: creditrating
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: [1, 2, 3, 4, 5]
+                    quote: false
+          - name: activeflag
+            data_tests:
+              - not_null

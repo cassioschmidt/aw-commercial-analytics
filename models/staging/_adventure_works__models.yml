@@ -496,3 +496,54 @@ models:
         data_tests:
           - unique
           - not_null
+
+  - name: stg_adventure_works__purchasing_purchaseorderheader
+    description: Purchase orders sent to vendors, one row per order.
+    columns:
+      - name: purchase_order_id
+        description: Primary key of the purchase order.
+        data_tests:
+          - unique
+          - not_null
+      - name: vendor_id
+        description: Vendor that received the order.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__purchasing_vendor')
+                field: vendor_id
+
+  - name: stg_adventure_works__purchasing_purchaseorderdetail
+    description: Lines of the purchase orders, one row per product ordered.
+    columns:
+      - name: purchase_order_detail_id
+        description: Primary key of the purchase order line.
+        data_tests:
+          - unique
+          - not_null
+      - name: purchase_order_id
+        description: Purchase order of the line.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__purchasing_purchaseorderheader')
+                field: purchase_order_id
+      - name: product_id
+        description: Product bought in the line.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__production_product')
+                field: product_id
+
+  - name: stg_adventure_works__purchasing_vendor
+    description: Companies that sell parts and goods to Adventure Works.
+    columns:
+      - name: vendor_id
+        description: Primary key of the vendor.
+        data_tests:
+          - unique
+          - not_null
