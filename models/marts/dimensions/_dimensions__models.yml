@@ -62,6 +62,8 @@ models:
                 quote: false
       - name: fiscal_year_label
         description: Fiscal year as text, for example FY2014.
+      - name: fiscal_quarter_label
+        description: Fiscal year and quarter as text, for example FY2014 Q1.
       - name: fiscal_quarter_key
         description: >
           Key of the fiscal quarter the day belongs to: the date_key of the first

@@ -9,9 +9,8 @@ with
         select * from {{ ref("stg_adventure_works__purchasing_purchaseorderheader") }}
     ),
 
-    -- The first version of each product is opened back to 1900, so a purchase made
-    -- before
-    -- the first recorded cost still finds its product.
+    -- The first version of each product is opened back to 1900, so a purchase
+    -- made before the first recorded cost still finds its product.
     products as (
         select
             product_key,
