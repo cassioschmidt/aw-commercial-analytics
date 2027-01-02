@@ -19,6 +19,10 @@ models:
         owner: cassio.schmidt
         domain: commercial
         sensitivity: none
+    semantic_model:
+      enabled: true
+    agg_time_dimension: quarter_start
+    primary_entity: salesperson_quarter
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -42,6 +46,9 @@ models:
                 to: ref('dim_fiscal_quarter')
                 field: fiscal_quarter_key
       - name: salesperson_key
+        entity:
+          type: foreign
+          name: salesperson
         description: >
           Version of the salesperson in force on the last day of the quarter, key
           of dim_salesperson.
@@ -84,3 +91,28 @@ models:
             additivity: additive
         data_tests:
           - non_negative
+    derived_semantics:
+      dimensions:
+        - name: quarter_start
+          type: time
+          granularity: day
+          label: Quarter start
+          description: First day of the fiscal quarter.
+          expr: "try_to_date(cast(fiscal_quarter_key as varchar), 'YYYYMMDD')"
+    metrics:
+      - name: net_sales_with_quota
+        label: Net Sales With Quota
+        description: >
+          Net Sales of the quarters in which the salesperson has a quota, in USD.
+          Numerator of Quota Attainment %.
+        type: simple
+        agg: sum
+        expr: net_sales_with_quota_amount
+      - name: quota_to_attain
+        label: Quota to Attain
+        description: >
+          Sales quota of the same salesperson and fiscal quarter, in USD.
+          Denominator of Quota Attainment %.
+        type: simple
+        agg: sum
+        expr: sales_quota_amount

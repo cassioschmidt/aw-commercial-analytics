@@ -14,6 +14,9 @@ models:
         owner: cassio.schmidt
         domain: purchasing
         sensitivity: none
+    semantic_model:
+      enabled: true
+    agg_time_dimension: order_date
     data_tests:
       - dbt_utils.expression_is_true:
           arguments:
@@ -24,11 +27,16 @@ models:
         data_tests:
           - not_null
       - name: purchase_order_detail_id
+        entity:
+          type: primary
+          name: purchase_order_line
         description: Line number, degenerate dimension and natural key of the row.
         data_tests:
           - unique
           - not_null
       - name: order_status_code
+        dimension:
+          type: categorical
         description: >
           Status code of the purchase order, as in the source (1 to 4). No decode was
           provided.
@@ -63,6 +71,9 @@ models:
                 to: ref('dim_date')
                 field: date_key
       - name: vendor_key
+        entity:
+          type: foreign
+          name: vendor
         description: Vendor of the order, key of dim_vendor.
         data_tests:
           - not_null
@@ -71,6 +82,9 @@ models:
                 to: ref('dim_vendor')
                 field: vendor_key
       - name: product_key
+        entity:
+          type: foreign
+          name: product
         description: >
           Version of the product in force on the order date, key of dim_product. A
           purchase made before the first recorded cost of the product uses its first
@@ -122,3 +136,58 @@ models:
         data_tests:
           - not_null
           - non_negative
+    derived_semantics:
+      dimensions:
+        - name: order_date
+          type: time
+          granularity: day
+          label: Order date
+          description: Date the order was placed.
+          expr: "try_to_date(cast(order_date_key as varchar), 'YYYYMMDD')"
+        - name: due_date
+          type: time
+          granularity: day
+          label: Due date
+          description: Date the line was due.
+          expr: "try_to_date(cast(due_date_key as varchar), 'YYYYMMDD')"
+        - name: ship_date
+          type: time
+          granularity: day
+          label: Ship date
+          description: Date the vendor shipped the order.
+          expr: "try_to_date(cast(ship_date_key as varchar), 'YYYYMMDD')"
+    metrics:
+      - name: vendor_spend
+        label: Vendor Spend
+        description: >
+          Units ordered times unit price, before tax and freight, for every order
+          status, in USD.
+        type: simple
+        agg: sum
+        expr: purchase_amount
+      - name: received_units
+        label: Received Units
+        description: >
+          Units received from the vendors, including the rejected ones. Denominator
+          of Vendor Rejection Rate %.
+        type: simple
+        agg: sum
+        expr: received_quantity
+      - name: rejected_units
+        label: Rejected Units
+        description: >
+          Received units that were rejected. Numerator of Vendor Rejection Rate %.
+        type: simple
+        agg: sum
+        expr: rejected_quantity
+      - name: vendor_spend_at_risk
+        label: Vendor Spend at Risk
+        description: >
+          Vendor Spend of the vendors that are inactive or have the weakest credit
+          rating, in USD. Numerator of Spend at Risk %.
+        type: simple
+        agg: sum
+        expr: purchase_amount
+        filter: |
+          {{ Dimension('vendor__vendor_status') }} = 'Inactive'
+          or {{ Dimension('vendor__credit_group') }} = 'Weak'
