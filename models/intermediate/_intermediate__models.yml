@@ -5,7 +5,7 @@ models:
     description: >
       One row per product and standard cost version. Business logic behind the
       type 2 history of dim_product. The latest version of each product is kept
-      open (valid_to = 9999-12-31) so that o  ders placed after the end of the
+      open (valid_to = 9999-12-31) so that orders placed after the end of the
       source cost history use the last known cost. Products without any cost
       history get a single version starting on 1900-01-01 with the cost recorded
       on the product table.
