@@ -1,0 +1,192 @@
+version: 2
+
+metrics:
+  - name: average_order_value
+    label: Average Order Value
+    description: >
+      Net Sales divided by Orders, in USD.
+    type: ratio
+    numerator: net_sales
+    denominator: orders
+  - name: gross_margin_pct
+    label: "Gross Margin %"
+    description: >
+      Gross Margin divided by Net Sales. The cost is the one in force on the
+      order date.
+    type: ratio
+    numerator: gross_margin
+    denominator: net_sales
+  - name: quota_attainment_pct
+    label: "Quota Attainment %"
+    description: >
+      Net Sales divided by the quota of the same salesperson and fiscal quarter.
+      Sales without a quota stay out.
+    type: ratio
+    numerator: net_sales_with_quota
+    denominator: quota_to_attain
+  - name: discount_efficiency
+    label: Discount Efficiency
+    description: >
+      Gross Margin earned for each dollar of discount, for the lines that carry
+      a discount.
+    type: ratio
+    numerator: discounted_gross_margin
+    denominator: discount_amount
+  - name: margin_per_order
+    label: Margin per Order
+    description: >
+      Gross Margin divided by Orders, in USD. Read it by sales channel.
+    type: ratio
+    numerator: gross_margin
+    denominator: orders
+  - name: reseller_below_cost_line_pct
+    label: "Reseller Below-Cost Line %"
+    description: >
+      Share of the reseller order lines sold below the standard cost.
+    type: ratio
+    numerator: reseller_below_cost_lines
+    denominator: reseller_order_lines
+  - name: on_time_shipment_pct
+    label: "On-Time Shipment %"
+    description: >
+      Orders shipped on or before the due date divided by orders with a ship
+      date.
+    type: ratio
+    numerator: orders_shipped_on_time
+    denominator: shipped_orders
+  - name: scrap_rate_pct
+    label: "Scrap Rate %"
+    description: >
+      Units scrapped divided by units ordered in the work orders.
+    type: ratio
+    numerator: scrapped_units
+    denominator: units_to_produce
+  - name: late_work_order_pct
+    label: "Late Work Order %"
+    description: >
+      Work orders that ended after the due date divided by completed work
+      orders.
+    type: ratio
+    numerator: late_work_orders
+    denominator: completed_work_orders
+  - name: vendor_rejection_rate_pct
+    label: "Vendor Rejection Rate %"
+    description: >
+      Units rejected divided by units received.
+    type: ratio
+    numerator: rejected_units
+    denominator: received_units
+  - name: spend_at_risk_pct
+    label: "Spend at Risk %"
+    description: >
+      Share of Vendor Spend with vendors that are inactive or have the weakest
+      credit rating.
+    type: ratio
+    numerator: vendor_spend_at_risk
+    denominator: vendor_spend
+  - name: online_orders_without_bike_pct
+    label: "Online Orders Without a Bike %"
+    description: >
+      Share of the online orders with no line in the Bikes category.
+    type: derived
+    expr: 1 - online_orders_with_bike / nullif(online_orders, 0)
+    input_metrics:
+      - name: online_orders_with_bike
+      - name: online_orders
+  - name: net_sales_mom_pct
+    label: "Net Sales MoM %"
+    description: >
+      Change of Net Sales against the month before. Read it by month, and only
+      for complete months.
+    type: derived
+    expr: "(net_sales - net_sales_last_month) / nullif(net_sales_last_month, 0)"
+    input_metrics:
+      - name: net_sales
+      - name: net_sales
+        offset_window: 1 month
+        alias: net_sales_last_month
+  - name: net_sales_yoy_pct
+    label: "Net Sales YoY %"
+    description: >
+      Change of Net Sales against the same period of the year before. Read it
+      only for complete periods.
+    type: derived
+    expr: "(net_sales - net_sales_last_year) / nullif(net_sales_last_year, 0)"
+    input_metrics:
+      - name: net_sales
+      - name: net_sales
+        offset_window: 1 year
+        alias: net_sales_last_year
+  - name: net_sales_rolling_3_months
+    label: Net Sales Rolling 3 Months
+    description: >
+      Net Sales of the month and the two months before, in USD.
+    type: cumulative
+    input_metric: net_sales
+    window: 3 months
+    period_agg: last
+  - name: net_sales_rolling_3_month_average
+    label: Net Sales Rolling 3-Month Average
+    description: >
+      Monthly average of Net Sales of the month and the two months before, in
+      USD. Read it by month, and only for complete months.
+    type: derived
+    expr: net_sales_rolling_3_months / 3
+    input_metrics:
+      - name: net_sales_rolling_3_months
+  - name: order_effect
+    label: Order Effect
+    description: >
+      Part of the yearly change of Net Sales that comes from more orders, in
+      USD. Change in Orders times the average AOV of the two years. Read it by
+      sales channel and fiscal year.
+    type: derived
+    expr: "(orders - orders_last_year) * (net_sales / nullif(orders, 0) + net_sales_last_year / nullif(orders_last_year, 0)) / 2"
+    input_metrics:
+      - name: orders
+      - name: orders
+        offset_window: 1 year
+        alias: orders_last_year
+      - name: net_sales
+      - name: net_sales
+        offset_window: 1 year
+        alias: net_sales_last_year
+  - name: aov_effect
+    label: AOV Effect
+    description: >
+      Part of the yearly change of Net Sales that comes from bigger orders, in
+      USD. Change in AOV times the average Orders of the two years. Read it by
+      sales channel and fiscal year.
+    type: derived
+    expr: "(net_sales / nullif(orders, 0) - net_sales_last_year / nullif(orders_last_year, 0)) * (orders + orders_last_year) / 2"
+    input_metrics:
+      - name: orders
+      - name: orders
+        offset_window: 1 year
+        alias: orders_last_year
+      - name: net_sales
+      - name: net_sales
+        offset_window: 1 year
+        alias: net_sales_last_year
+  - name: constant_currency_growth_pct
+    label: "Constant-Currency Growth %"
+    description: >
+      Yearly growth of Net Sales in the currency of the country, without the
+      effect of the exchange rate. Read it by country.
+    type: derived
+    expr: "(net_sales_local - net_sales_local_last_year) / nullif(net_sales_local_last_year, 0)"
+    input_metrics:
+      - name: net_sales_local
+      - name: net_sales_local
+        offset_window: 1 year
+        alias: net_sales_local_last_year
+  - name: fx_effect
+    label: FX Effect
+    description: >
+      Yearly growth of Net Sales in USD minus Constant-Currency Growth %. Read
+      it by country.
+    type: derived
+    expr: net_sales_yoy_pct - constant_currency_growth_pct
+    input_metrics:
+      - name: net_sales_yoy_pct
+      - name: constant_currency_growth_pct
