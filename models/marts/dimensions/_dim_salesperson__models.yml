@@ -20,6 +20,8 @@ models:
         owner: cassio.schmidt
         domain: commercial
         sensitivity: pii
+    semantic_model:
+      enabled: true
     data_tests:
       # The filter leaves out the two special members, which have no natural key
       # and share the same valid_from. Their uniqueness is proven by the test on
@@ -33,6 +35,9 @@ models:
             where: "sales_person_id is not null"
     columns:
       - name: salesperson_key
+        entity:
+          type: primary
+          name: salesperson
         description: >
           Surrogate key (hash of sales_person_id and valid_from). Joined by the
           sales facts.
@@ -54,6 +59,8 @@ models:
                 valid_from: valid_from
                 valid_to: valid_to
       - name: salesperson_label
+        dimension:
+          type: categorical
         description: >
           Name to show in reports: first name, initial of the last name and
           sales_person_id, for example Maria S. (999). It is a partial mask, chosen
@@ -77,6 +84,8 @@ models:
                 to: ref('dim_sales_territory')
                 field: territory_key
       - name: territory_name
+        dimension:
+          type: categorical
         description: Name of the territory covered in this version.
         data_tests:
           - not_null

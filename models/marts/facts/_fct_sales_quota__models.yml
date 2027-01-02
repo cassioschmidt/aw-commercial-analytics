@@ -16,6 +16,10 @@ models:
         owner: cassio.schmidt
         domain: commercial
         sensitivity: none
+    semantic_model:
+      enabled: true
+    agg_time_dimension: quarter_start
+    primary_entity: sales_quota
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -33,6 +37,9 @@ models:
                 to: ref('dim_fiscal_quarter')
                 field: fiscal_quarter_key
       - name: salesperson_key
+        entity:
+          type: foreign
+          name: salesperson
         description: >
           Version of the salesperson in force on the quota date, key of
           dim_salesperson. A quota dated before the first recorded territory is
@@ -54,3 +61,19 @@ models:
         data_tests:
           - not_null
           - non_negative
+    derived_semantics:
+      dimensions:
+        - name: quarter_start
+          type: time
+          granularity: day
+          label: Quarter start
+          description: First day of the fiscal quarter.
+          expr: "try_to_date(cast(fiscal_quarter_key as varchar), 'YYYYMMDD')"
+    metrics:
+      - name: sales_quota
+        label: Sales Quota
+        description: >
+          Sales quota recorded in the source, in USD.
+        type: simple
+        agg: sum
+        expr: sales_quota_amount

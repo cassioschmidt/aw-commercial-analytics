@@ -14,13 +14,20 @@ models:
         owner: cassio.schmidt
         domain: commercial
         sensitivity: none
+    semantic_model:
+      enabled: true
     columns:
       - name: currency_key
+        entity:
+          type: primary
+          name: currency
         description: Surrogate key (hash of currency_code). Joined by the sales facts.
         data_tests:
           - unique
           - not_null
       - name: currency_code
+        dimension:
+          type: categorical
         description: >
           Currency code of the source, kept as natural key. Unknown and Not
           applicable for the special members.
@@ -34,6 +41,8 @@ models:
                 config:
                   where: "currency_code not in ('Unknown', 'Not applicable')"
       - name: currency_name
+        dimension:
+          type: categorical
         description: Name of the currency, as in the source.
         data_tests:
           - not_null

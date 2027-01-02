@@ -11,8 +11,13 @@ models:
         owner: cassio.schmidt
         domain: purchasing
         sensitivity: none
+    semantic_model:
+      enabled: true
     columns:
       - name: vendor_key
+        entity:
+          type: primary
+          name: vendor
         description: Surrogate key (hash of vendor_id). Joined by the facts.
         data_tests:
           - unique
@@ -31,6 +36,8 @@ models:
           - unique
           - not_null
       - name: vendor_name
+        dimension:
+          type: categorical
         description: Company name of the vendor.
         data_tests:
           - not_null
@@ -41,6 +48,8 @@ models:
           2 excellent, 3 above average, 4 average and 5 below average. Null for the
           unknown member.
       - name: credit_group
+        dimension:
+          type: categorical
         description: >
           Weak when the credit rating is 5, Not weak from 1 to 4. The assessment asks
           for weak credit and does not define it. Code 5 is the only one that the data
@@ -59,6 +68,8 @@ models:
               arguments:
                 values: ["Preferred", "Not preferred", "Unknown"]
       - name: vendor_status
+        dimension:
+          type: categorical
         description: Active or Inactive, from the active flag of the source.
         data_tests:
           - not_null

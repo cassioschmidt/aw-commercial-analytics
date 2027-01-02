@@ -19,6 +19,9 @@ models:
         owner: cassio.schmidt
         domain: commercial
         sensitivity: none
+    semantic_model:
+      enabled: true
+    agg_time_dimension: order_date
     data_tests:
       - dbt_utils.expression_is_true:
           arguments:
@@ -30,6 +33,9 @@ models:
             expression: "(ship_date_key = -1) = (is_shipped_on_time is null)"
     columns:
       - name: sales_order_id
+        entity:
+          type: primary
+          name: sales_order
         description: Order number, degenerate dimension and natural key of the order.
         data_tests:
           - not_null
@@ -61,6 +67,9 @@ models:
                 to: ref('dim_date')
                 field: date_key
       - name: customer_key
+        entity:
+          type: foreign
+          name: customer
         description: Customer of the order, key of dim_customer.
         data_tests:
           - not_null
@@ -69,6 +78,9 @@ models:
                 to: ref('dim_customer')
                 field: customer_key
       - name: salesperson_key
+        entity:
+          type: foreign
+          name: salesperson
         description: >
           Version of the salesperson in force on the order date, key of
           dim_salesperson. Not applicable for orders without a salesperson.
@@ -79,6 +91,9 @@ models:
                 to: ref('dim_salesperson')
                 field: salesperson_key
       - name: territory_key
+        entity:
+          type: foreign
+          name: territory
         description: Territory recorded on the order, key of dim_sales_territory.
         data_tests:
           - not_null
@@ -95,6 +110,9 @@ models:
                 to: ref('dim_geography')
                 field: geography_key
       - name: ship_method_key
+        entity:
+          type: foreign
+          name: ship_method
         description: Ship method of the order, key of dim_ship_method.
         data_tests:
           - not_null
@@ -103,6 +121,9 @@ models:
                 to: ref('dim_ship_method')
                 field: ship_method_key
       - name: order_profile_key
+        entity:
+          type: foreign
+          name: order_profile
         description: >
           Sales channel, status and card type of the order, key of
           dim_order_profile.
@@ -227,3 +248,40 @@ models:
               arguments:
                 values: [true, false]
                 quote: false
+    derived_semantics:
+      dimensions:
+        - name: order_date
+          type: time
+          granularity: day
+          label: Order date
+          description: Date the order was placed.
+          expr: "try_to_date(cast(order_date_key as varchar), 'YYYYMMDD')"
+        - name: ship_date
+          type: time
+          granularity: day
+          label: Ship date
+          description: Date the order was shipped. Empty when the order has no ship date.
+          expr: "try_to_date(cast(ship_date_key as varchar), 'YYYYMMDD')"
+    metrics:
+      - name: days_to_ship
+        label: Days to Ship
+        description: >
+          Average days from the order date to the ship date. Orders without a ship
+          date stay out.
+        type: simple
+        agg: average
+        expr: days_to_ship
+      - name: shipped_orders
+        label: Shipped Orders
+        description: >
+          Orders with a ship date. Denominator of On-Time Shipment %.
+        type: simple
+        agg: sum
+        expr: case when is_shipped_on_time is not null then 1 else 0 end
+      - name: orders_shipped_on_time
+        label: Orders Shipped on Time
+        description: >
+          Orders shipped on or before the due date. Numerator of On-Time Shipment %.
+        type: simple
+        agg: sum
+        expr: case when is_shipped_on_time then 1 else 0 end

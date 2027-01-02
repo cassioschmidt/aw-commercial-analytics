@@ -13,6 +13,9 @@ models:
         owner: cassio.schmidt
         domain: production
         sensitivity: none
+    semantic_model:
+      enabled: true
+    agg_time_dimension: start_date
     data_tests:
       - dbt_utils.expression_is_true:
           arguments:
@@ -22,6 +25,9 @@ models:
             expression: "is_late is null or is_late = (days_past_due > 0)"
     columns:
       - name: work_order_id
+        entity:
+          type: primary
+          name: work_order
         description: Work order number, degenerate dimension and natural key.
         data_tests:
           - unique
@@ -52,6 +58,9 @@ models:
                 to: ref('dim_date')
                 field: date_key
       - name: product_key
+        entity:
+          type: foreign
+          name: product
         description: >
           Version of the product in force on the start date, key of dim_product. Work
           orders started before the first recorded cost of the product use its first
@@ -63,6 +72,9 @@ models:
                 to: ref('dim_product')
                 field: product_key
       - name: scrap_reason_key
+        entity:
+          type: foreign
+          name: scrap_reason
         description: >
           Reason of the scrap, key of dim_scrap_reason. Not applicable when nothing was
           scrapped. Unknown when units were scrapped and the source has no reason.
@@ -116,3 +128,59 @@ models:
         description: >
           True when the work ended after the due date, false when it ended on or before
           it. Null while the work order is open.
+    derived_semantics:
+      dimensions:
+        - name: start_date
+          type: time
+          granularity: day
+          label: Start date
+          description: Date the work started.
+          expr: "try_to_date(cast(start_date_key as varchar), 'YYYYMMDD')"
+        - name: due_date
+          type: time
+          granularity: day
+          label: Due date
+          description: Date the work was due.
+          expr: "try_to_date(cast(due_date_key as varchar), 'YYYYMMDD')"
+        - name: end_date
+          type: time
+          granularity: day
+          label: End date
+          description: Date the work ended. Empty while the work order is open.
+          expr: "try_to_date(cast(end_date_key as varchar), 'YYYYMMDD')"
+    metrics:
+      - name: work_orders
+        label: Work Orders
+        description: >
+          Number of manufacturing work orders.
+        type: simple
+        agg: sum
+        expr: work_order_count
+      - name: completed_work_orders
+        label: Completed Work Orders
+        description: >
+          Work orders with an end date. Denominator of Late Work Order %.
+        type: simple
+        agg: sum
+        expr: case when is_late is not null then 1 else 0 end
+      - name: late_work_orders
+        label: Late Work Orders
+        description: >
+          Work orders that ended after the due date. Numerator of Late Work Order %.
+        type: simple
+        agg: sum
+        expr: case when is_late then 1 else 0 end
+      - name: units_to_produce
+        label: Units to Produce
+        description: >
+          Units ordered in the work orders. Denominator of Scrap Rate %.
+        type: simple
+        agg: sum
+        expr: order_quantity
+      - name: scrapped_units
+        label: Scrapped Units
+        description: >
+          Units that failed and were discarded. Numerator of Scrap Rate %.
+        type: simple
+        agg: sum
+        expr: scrapped_quantity

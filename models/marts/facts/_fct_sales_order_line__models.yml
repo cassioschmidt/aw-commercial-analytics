@@ -17,6 +17,9 @@ models:
         owner: cassio.schmidt
         domain: commercial
         sensitivity: none
+    semantic_model:
+      enabled: true
+    agg_time_dimension: order_date
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -31,10 +34,16 @@ models:
             expression: "(fx_rate_status = 'Missing') = (net_sales_local_amount is null)"
     columns:
       - name: sales_order_id
+        entity:
+          type: foreign
+          name: sales_order
         description: Order number of the line, degenerate dimension.
         data_tests:
           - not_null
       - name: sales_order_detail_id
+        entity:
+          type: primary
+          name: sales_order_line
         description: Line number inside the source, degenerate dimension.
         data_tests:
           - not_null
@@ -63,6 +72,9 @@ models:
                 to: ref('dim_date')
                 field: date_key
       - name: customer_key
+        entity:
+          type: foreign
+          name: customer
         description: Customer of the order, key of dim_customer.
         data_tests:
           - not_null
@@ -71,6 +83,9 @@ models:
                 to: ref('dim_customer')
                 field: customer_key
       - name: product_key
+        entity:
+          type: foreign
+          name: product
         description: >
           Version of the product in force on the order date, key of dim_product.
         data_tests:
@@ -80,6 +95,9 @@ models:
                 to: ref('dim_product')
                 field: product_key
       - name: salesperson_key
+        entity:
+          type: foreign
+          name: salesperson
         description: >
           Version of the salesperson in force on the order date, key of
           dim_salesperson. Not applicable for orders without a salesperson.
@@ -90,6 +108,9 @@ models:
                 to: ref('dim_salesperson')
                 field: salesperson_key
       - name: territory_key
+        entity:
+          type: foreign
+          name: territory
         description: Territory recorded on the order, key of dim_sales_territory.
         data_tests:
           - not_null
@@ -106,6 +127,9 @@ models:
                 to: ref('dim_geography')
                 field: geography_key
       - name: promotion_key
+        entity:
+          type: foreign
+          name: promotion
         description: Special offer applied to the line, key of dim_promotion.
         data_tests:
           - not_null
@@ -114,6 +138,9 @@ models:
                 to: ref('dim_promotion')
                 field: promotion_key
       - name: ship_method_key
+        entity:
+          type: foreign
+          name: ship_method
         description: Ship method of the order, key of dim_ship_method.
         data_tests:
           - not_null
@@ -122,6 +149,9 @@ models:
                 to: ref('dim_ship_method')
                 field: ship_method_key
       - name: order_profile_key
+        entity:
+          type: foreign
+          name: order_profile
         description: >
           Sales channel, status and card type of the order, key of
           dim_order_profile.
@@ -132,6 +162,9 @@ models:
                 to: ref('dim_order_profile')
                 field: order_profile_key
       - name: local_currency_key
+        entity:
+          type: foreign
+          name: currency
         description: >
           Local currency of the country of the order territory, key of
           dim_currency.
@@ -270,6 +303,8 @@ models:
         data_tests:
           - non_negative
       - name: fx_rate_status
+        dimension:
+          type: categorical
         description: >
           Not needed when the local currency is USD, Daily rate when the rate was
           found for the order date, Missing when the exchange rate table has no
@@ -288,3 +323,148 @@ models:
             additivity: non-additive
         data_tests:
           - non_negative
+    derived_semantics:
+      dimensions:
+        - name: order_date
+          type: time
+          granularity: day
+          label: Order date
+          description: Date the order was placed.
+          expr: "try_to_date(cast(order_date_key as varchar), 'YYYYMMDD')"
+        - name: due_date
+          type: time
+          granularity: day
+          label: Due date
+          description: Date the order is due.
+          expr: "try_to_date(cast(due_date_key as varchar), 'YYYYMMDD')"
+        - name: ship_date
+          type: time
+          granularity: day
+          label: Ship date
+          description: Date the order was shipped.
+          expr: "try_to_date(cast(ship_date_key as varchar), 'YYYYMMDD')"
+    metrics:
+      - name: gross_sales
+        label: Gross Sales
+        description: >
+          Quantity times unit price, before discounts, in USD.
+        type: simple
+        agg: sum
+        expr: gross_sales_amount
+      - name: discount_amount
+        label: Discount Amount
+        description: >
+          Discounts of the special offers, in USD.
+        type: simple
+        agg: sum
+        expr: discount_amount
+      - name: net_sales
+        label: Net Sales
+        description: >
+          Gross Sales minus the special-offer discounts, without tax and freight, in
+          USD.
+        type: simple
+        agg: sum
+        expr: net_sales_amount
+      - name: tax
+        label: Tax
+        description: >
+          Order tax, spread across the lines by their share of the order net sales,
+          in USD.
+        type: simple
+        agg: sum
+        expr: allocated_tax_amount
+      - name: freight
+        label: Freight
+        description: >
+          Order freight, spread across the lines by their share of the order net
+          sales, in USD.
+        type: simple
+        agg: sum
+        expr: allocated_freight_amount
+      - name: total_due
+        label: Total Due
+        description: >
+          Net Sales plus tax plus freight, as billed, in USD.
+        type: simple
+        agg: sum
+        expr: total_due_amount
+      - name: orders
+        label: Orders
+        description: >
+          Number of distinct sales orders. An order with several lines counts once.
+        type: simple
+        agg: count_distinct
+        expr: sales_order_id
+      - name: units
+        label: Units
+        description: >
+          Quantity sold.
+        type: simple
+        agg: sum
+        expr: order_quantity
+      - name: gross_margin
+        label: Gross Margin
+        description: >
+          Net Sales minus the standard cost in force on the order date, in USD.
+        type: simple
+        agg: sum
+        expr: gross_margin_amount
+      - name: net_sales_local
+        label: Net Sales in Local Currency
+        description: >
+          Net Sales in the currency of the country, with the average rate of each
+          order date. Lines without a rate stay out. Read it for one currency at a
+          time.
+        type: simple
+        agg: sum
+        expr: net_sales_local_amount
+      - name: discounted_gross_margin
+        label: Gross Margin of Discounted Lines
+        description: >
+          Gross Margin of the lines that carry a discount, in USD. Numerator of
+          Discount Efficiency.
+        type: simple
+        agg: sum
+        expr: case when discount_amount > 0 then gross_margin_amount end
+      - name: reseller_order_lines
+        label: Reseller Order Lines
+        description: >
+          Number of order lines sold to resellers. Denominator of Reseller
+          Below-Cost Line %.
+        type: simple
+        agg: sum
+        expr: 1
+        filter: |
+          {{ Dimension('order_profile__sales_channel') }} = 'Reseller'
+      - name: reseller_below_cost_lines
+        label: Reseller Below-Cost Lines
+        description: >
+          Number of reseller order lines with a Gross Margin below zero. Numerator
+          of Reseller Below-Cost Line %.
+        type: simple
+        agg: sum
+        expr: case when gross_margin_amount < 0 then 1 else 0 end
+        filter: |
+          {{ Dimension('order_profile__sales_channel') }} = 'Reseller'
+      - name: online_orders
+        label: Online Orders
+        description: >
+          Number of distinct orders placed online. Denominator of Online Orders
+          Without a Bike %.
+        type: simple
+        agg: count_distinct
+        expr: sales_order_id
+        filter: |
+          {{ Dimension('order_profile__sales_channel') }} = 'Online'
+      - name: online_orders_with_bike
+        label: Online Orders With a Bike
+        description: >
+          Number of distinct online orders with at least one line in the Bikes
+          category.
+        type: simple
+        agg: count_distinct
+        expr: sales_order_id
+        filter: |
+          {{ Dimension('order_profile__sales_channel') }} = 'Online'
+          and {{ Dimension('product__product_category_name') }} = 'Bikes'

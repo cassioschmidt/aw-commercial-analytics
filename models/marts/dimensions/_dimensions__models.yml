@@ -13,6 +13,13 @@ models:
         owner: cassio.schmidt
         domain: commercial
         sensitivity: none
+    time_spine:
+      standard_granularity_column: full_date
+      custom_granularities:
+        - name: fiscal_year
+          column_name: fiscal_year_label
+        - name: fiscal_quarter
+          column_name: fiscal_quarter_label
     columns:
       - name: date_key
         description: >
@@ -21,6 +28,7 @@ models:
           - unique
           - not_null
       - name: full_date
+        granularity: day
         description: Calendar date. Null only for the unknown member.
         data_tests:
           - unique

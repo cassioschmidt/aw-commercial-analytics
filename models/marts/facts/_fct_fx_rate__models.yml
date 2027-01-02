@@ -16,6 +16,10 @@ models:
         owner: cassio.schmidt
         domain: commercial
         sensitivity: none
+    semantic_model:
+      enabled: true
+    agg_time_dimension: rate_date
+    primary_entity: fx_rate
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -43,6 +47,9 @@ models:
                 to: ref('dim_currency')
                 field: currency_key
       - name: to_currency_key
+        entity:
+          type: foreign
+          name: currency
         description: Currency being converted to, key of dim_currency.
         data_tests:
           - not_null
@@ -76,3 +83,20 @@ models:
               arguments:
                 min_value: 0
                 inclusive: false
+    derived_semantics:
+      dimensions:
+        - name: rate_date
+          type: time
+          granularity: day
+          label: Rate date
+          description: Day of the exchange rate.
+          expr: "try_to_date(cast(rate_date_key as varchar), 'YYYYMMDD')"
+    metrics:
+      - name: average_fx_rate
+        label: Average FX Rate
+        description: >
+          Average of the daily rates, in units of the local currency for one USD.
+          Read it for one currency at a time.
+        type: simple
+        agg: average
+        expr: average_rate
