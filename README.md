@@ -203,12 +203,39 @@ dbt test --selector source_tests      # raw tables, before any transformation
 dbt build --selector marts_only       # only the star schemas
 ```
  
+## Semantic models and metrics
+ 
+A semantic model says what each column means: the keys, the dates and the attributes
+used as filters. A metric is the formula of a KPI, written once on top of it.
+ 
+| Where | What it holds |
+| --- | --- |
+| `_dim_*__models.yml` in `models/marts/dimensions` | Keys and the attributes used as filters |
+| `_fct_*__models.yml` in `models/marts/facts` | Keys, dates and simple metrics, such as Net Sales |
+| `models/marts/metrics.yml` | Ratio, derived and cumulative metrics, such as Gross Margin % |
+| `dim_date` | Time spine of the metrics, with the fiscal year and fiscal quarter |
+ 
+```bash
+dbt ls --resource-type metric    # lists the metrics
+dbt sl validate                  # checks the definitions, also in Snowflake
+```
+ 
+The Developer plan validates metrics but does not query them, so the report repeats the
+formulas. These KPIs exist only in the report:
+ 
+| KPI | Why it is not a metric |
+| --- | --- |
+| Target Attainment % | The adjusted target is typed in the report and does not reach dbt |
+| Fiscal Year to Date | Cumulative metrics do not accept a custom fiscal year |
+| Top-10 Concentration % | Metrics do not rank customers |
+| Cohort Retention % | The rule by fiscal quarter does not fit a metric type |
+| Margin Change at Current Cost | No fact has the current cost of the product |
+ 
 ## Known gaps
  
 - Inventory has no mart.
 - The report reads a copy of the marts exported as CSV, not a live connection.
-- Not built yet: semantic models and metrics, snapshots, a microbatch model, model
-  versions and groups.
+- Not built yet: snapshots, a microbatch model, model versions and groups.
 - Some source and staging columns still have no description.
  
 Choices that depend on Snowflake are listed in [PORTABILITY.md](PORTABILITY.md).
