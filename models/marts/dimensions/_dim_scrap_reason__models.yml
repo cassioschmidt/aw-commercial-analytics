@@ -1,0 +1,35 @@
+version: 2
+
+models:
+  - name: dim_scrap_reason
+    description: >
+      One row per reason why units are scrapped in production, plus the unknown and
+      not applicable members. Used by fct_work_order. Not applicable is for work
+      orders with no scrapped units. Unknown is for work orders with scrapped units
+      and no reason in the source.
+    config:
+      meta:
+        owner: cassio.schmidt
+        domain: production
+        sensitivity: none
+    columns:
+      - name: scrap_reason_key
+        description: Surrogate key (hash of scrap_reason_id). Joined by the facts.
+        data_tests:
+          - unique
+          - not_null
+      - name: scrap_reason_id
+        description: >
+          Natural key of the reason in the source. Null for the unknown and not
+          applicable members.
+        data_tests:
+          - unique
+          - relationships:
+              arguments:
+                to: ref('stg_adventure_works__production_scrapreason')
+                field: scrap_reason_id
+      - name: scrap_reason_name
+        description: Name of the reason, as recorded in the source.
+        data_tests:
+          - unique
+          - not_null
