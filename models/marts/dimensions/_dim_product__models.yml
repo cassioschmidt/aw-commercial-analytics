@@ -14,6 +14,8 @@ models:
         owner: cassio.schmidt
         domain: production
         sensitivity: none
+    semantic_model:
+      enabled: true
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -24,10 +26,13 @@ models:
             # natural key (product_id is null) and share the same valid_from, so they
             # would always collide here. They are protected by the unique test on
             # product_key.
-            config: 
+            config:
               where: "product_id is not null"
     columns:
       - name: product_key
+        entity:
+          type: primary
+          name: product
         description: >
           Surrogate key (hash of product_id and valid_from). One per product
           version.
@@ -46,10 +51,16 @@ models:
       - name: product_number
         description: Product number (SKU) from the source.
       - name: product_name
+        dimension:
+          type: categorical
         description: Product name.
       - name: product_category_name
+        dimension:
+          type: categorical
         description: Product category. Not applicable for products without subcategory.
       - name: product_subcategory_name
+        dimension:
+          type: categorical
         description: Product subcategory. Not applicable for products without subcategory.
       - name: product_line
         description: >

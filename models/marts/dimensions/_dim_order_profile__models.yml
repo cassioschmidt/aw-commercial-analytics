@@ -16,6 +16,8 @@ models:
         owner: cassio.schmidt
         domain: commercial
         sensitivity: none
+    semantic_model:
+      enabled: true
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -25,6 +27,9 @@ models:
               - card_type
     columns:
       - name: order_profile_key
+        entity:
+          type: primary
+          name: order_profile
         description: >
           Surrogate key, a hash of the online order flag, the order status code
           and the card type. Joined by the sales order facts.
@@ -32,6 +37,8 @@ models:
           - unique
           - not_null
       - name: sales_channel
+        dimension:
+          type: categorical
         description: >
           Online when the order was placed online, Reseller otherwise. Unknown
           and Not applicable for the special members.
@@ -41,6 +48,8 @@ models:
               arguments:
                 values: ["Online", "Reseller", "Unknown", "Not applicable"]
       - name: order_status_code
+        dimension:
+          type: categorical
         description: >
           Status code of the order, as in the source (no decode was provided).
           Null for the special members.
@@ -50,6 +59,8 @@ models:
                 values: [1, 2, 3, 4, 5, 6]
                 quote: false
       - name: card_type
+        dimension:
+          type: categorical
         description: >
           Type of credit card used. Unknown when the order has no card.
           Not applicable for the not applicable member. The card number is not
