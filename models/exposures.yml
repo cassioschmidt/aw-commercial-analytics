@@ -1,0 +1,40 @@
+version: 2
+
+exposures:
+  - name: aw_commercial_performance_pack
+    label: AW Commercial Performance Pack
+    type: dashboard
+    maturity: medium
+    url: https://app.sigmacomputing.com/opstobi/workbook/AW-Commercial-Performance-Pack-6ZsbtF8mfeakU8yDKMQbuw
+    description: >
+      Sigma workbook for the monthly commercial review. Audience: the executive
+      committee, the Commercial Director, FP&A and the regional heads. Purpose: show what
+      Adventure Works sells, how much it earns, how close each salesperson gets to target,
+      and how production and vendors perform. It reads a CSV copy of the marts, because the
+      Sigma account cannot create a Snowflake connection.
+    depends_on:
+      - ref('bridge_sales_order_reason')
+      - ref('dim_currency')
+      - ref('dim_customer')
+      - ref('dim_date')
+      - ref('dim_fiscal_quarter')
+      - ref('dim_geography')
+      - ref('dim_order_profile')
+      - ref('dim_product')
+      - ref('dim_promotion')
+      - ref('dim_sales_reason')
+      - ref('dim_sales_territory')
+      - ref('dim_salesperson')
+      - ref('dim_scrap_reason')
+      - ref('dim_ship_method')
+      - ref('dim_vendor')
+      - ref('fct_fx_rate')
+      - ref('fct_purchase_order_line')
+      - ref('fct_sales_order')
+      - ref('fct_sales_order_line')
+      - ref('fct_sales_quota')
+      - ref('fct_salesperson_quarter')
+      - ref('fct_work_order')
+    owner:
+      name: Cássio Schmidt
+      email: cassioschii@gmail.com
