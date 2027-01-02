@@ -1,0 +1,34 @@
+selectors:
+  - name: project_build
+    description: >
+      Every model, seed and test of this project, without dbt_project_evaluator. It is
+      what the production job builds.
+    definition:
+      union:
+        - method: fqn
+          value: "*"
+        - exclude:
+            - method: package
+              value: dbt_project_evaluator
+
+  - name: report_tables
+    description: Everything the Sigma workbook needs, from the sources to the marts.
+    definition:
+      method: exposure
+      value: aw_commercial_performance_pack
+      parents: true
+
+  - name: source_tests
+    description: Only the tests of the raw tables. Run it before any transformation.
+    definition:
+      intersection:
+        - method: source
+          value: adventure_works
+        - method: resource_type
+          value: test
+
+  - name: marts_only
+    description: The star schemas, when staging and intermediate did not change.
+    definition:
+      method: path
+      value: models/marts
