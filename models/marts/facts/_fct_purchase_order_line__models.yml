@@ -1,0 +1,124 @@
+version: 2
+
+models:
+  - name: fct_purchase_order_line
+    description: >
+      Grain: one row per purchase order line, the lowest level of the source. It holds
+      the keys of the dates, the vendor and the product version in force on the order
+      date, the order and line numbers as degenerate dimensions, and the quantities and
+      the amount of the line. Use it for Vendor Spend, which is the sum of the purchase
+      amount, and for Vendor Rejection Rate %, which is rejected quantity divided by
+      received quantity. Orders of every status are included.
+    config:
+      meta:
+        owner: cassio.schmidt
+        domain: purchasing
+        sensitivity: none
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "rejected_quantity <= received_quantity"
+    columns:
+      - name: purchase_order_id
+        description: Purchase order number, degenerate dimension.
+        data_tests:
+          - not_null
+      - name: purchase_order_detail_id
+        description: Line number, degenerate dimension and natural key of the row.
+        data_tests:
+          - unique
+          - not_null
+      - name: order_status_code
+        description: >
+          Status code of the purchase order, as in the source (1 to 4). No decode was
+          provided.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4]
+                quote: false
+      - name: order_date_key
+        description: Date the order was placed, key of dim_date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: due_date_key
+        description: Date the line was due, key of dim_date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: ship_date_key
+        description: Date the vendor shipped the order, key of dim_date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: vendor_key
+        description: Vendor of the order, key of dim_vendor.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_vendor')
+                field: vendor_key
+      - name: product_key
+        description: >
+          Version of the product in force on the order date, key of dim_product. A
+          purchase made before the first recorded cost of the product uses its first
+          version.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_key
+      - name: order_quantity
+        description: Units ordered from the vendor.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+          - non_negative
+      - name: received_quantity
+        description: Units received from the vendor, including the rejected ones.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+          - non_negative
+      - name: rejected_quantity
+        description: Received units that were rejected.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+          - non_negative
+      - name: unit_price
+        description: Price of one unit in USD. Never add it.
+        config:
+          meta:
+            additivity: non-additive
+        data_tests:
+          - not_null
+          - non_negative
+      - name: purchase_amount
+        description: >
+          Order quantity times unit price, in USD, without tax and freight.
+        config:
+          meta:
+            additivity: additive
+        data_tests:
+          - not_null
+          - non_negative
