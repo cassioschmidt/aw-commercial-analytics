@@ -13,8 +13,13 @@ models:
         owner: cassio.schmidt
         domain: commercial
         sensitivity: none
+    semantic_model:
+      enabled: true
     columns:
       - name: promotion_key
+        entity:
+          type: primary
+          name: promotion
         description: Surrogate key (hash of special_offer_id). Joined by the sales facts.
         data_tests:
           - unique
@@ -30,10 +35,14 @@ models:
                 to: ref('stg_adventure_works__sales_specialoffer')
                 field: special_offer_id
       - name: special_offer_description
+        dimension:
+          type: categorical
         description: Description of the offer, such as Volume Discount 11 to 14.
         data_tests:
           - not_null
       - name: special_offer_type
+        dimension:
+          type: categorical
         description: >
           Type of the offer. No Discount for lines sold without promotion. Unknown
           and Not applicable for the special members.
@@ -53,6 +62,8 @@ models:
                     "Not applicable",
                   ]
       - name: special_offer_category
+        dimension:
+          type: categorical
         description: Category of the offer (reseller, customer or no discount).
         data_tests:
           - not_null

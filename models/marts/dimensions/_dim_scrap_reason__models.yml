@@ -12,8 +12,13 @@ models:
         owner: cassio.schmidt
         domain: production
         sensitivity: none
+    semantic_model:
+      enabled: true
     columns:
       - name: scrap_reason_key
+        entity:
+          type: primary
+          name: scrap_reason
         description: Surrogate key (hash of scrap_reason_id). Joined by the facts.
         data_tests:
           - unique
@@ -29,6 +34,8 @@ models:
                 to: ref('stg_adventure_works__production_scrapreason')
                 field: scrap_reason_id
       - name: scrap_reason_name
+        dimension:
+          type: categorical
         description: Name of the reason, as recorded in the source.
         data_tests:
           - unique

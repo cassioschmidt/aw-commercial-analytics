@@ -10,8 +10,13 @@ models:
         owner: cassio.schmidt
         domain: commercial
         sensitivity: none
+    semantic_model:
+      enabled: true
     columns:
       - name: ship_method_key
+        entity:
+          type: primary
+          name: ship_method
         description: Surrogate key (hash of ship_method_id). Joined by the sales facts.
         data_tests:
           - unique
@@ -27,6 +32,8 @@ models:
                 to: ref('stg_adventure_works__purchasing_shipmethod')
                 field: ship_method_id
       - name: ship_method_name
+        dimension:
+          type: categorical
         description: Name of the shipping method, as registered in the source.
         data_tests:
           - not_null

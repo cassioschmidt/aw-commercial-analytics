@@ -3,7 +3,7 @@ version: 2
 models:
   - name: dim_sales_territory
     description: >
-      One row per sales territory, plus the unknown and not applicable members. 
+      One row per sales territory, plus the unknown and not applicable members.
       Sales facts join it by the territory recorded on the order.
       It is not the same as dim_geography: geography says where an order was
       delivered, territory says which commercial area it belongs to (the United
@@ -16,8 +16,13 @@ models:
         owner: cassio.schmidt
         domain: commercial
         sensitivity: none
+    semantic_model:
+      enabled: true
     columns:
       - name: territory_key
+        entity:
+          type: primary
+          name: territory
         description: Surrogate key (hash of territory_id). Joined by the sales facts.
         data_tests:
           - unique
@@ -33,6 +38,8 @@ models:
                 to: ref('stg_adventure_works__sales_salesterritory')
                 field: territory_id
       - name: territory_name
+        dimension:
+          type: categorical
         description: Name of the territory, such as Northwest, Canada or France.
         data_tests:
           - not_null
@@ -41,10 +48,14 @@ models:
         data_tests:
           - not_null
       - name: country_region_name
+        dimension:
+          type: categorical
         description: Country name of the territory. Unknown when the source has none.
         data_tests:
           - not_null
       - name: territory_group
+        dimension:
+          type: categorical
         description: >
           Region the territory belongs to: North America, Europe or Pacific. It is
           the attribute for regional reports and the base for region security.
